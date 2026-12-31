@@ -94,18 +94,19 @@ provider API calls you configure.
 
 ## Quick start
 
-**Download page:** <https://raw.githack.com/daniel-dev-lab/TokenQuota-mirror/main/index.html>
-(independent release mirror, served from the public `TokenQuota-mirror`
-repository) — Windows 10/11 (x64).
-Direct exe: <https://raw.githack.com/daniel-dev-lab/TokenQuota-mirror/main/download/TokenQuota.exe>.
+**Download:** <https://github.com/daniel-dev-lab/TokenQuota-mirror> (public
+release mirror repository; files are served from
+`https://raw.githubusercontent.com/daniel-dev-lab/TokenQuota-mirror/main`) —
+Windows 10/11 (x64).
+Direct exe: <https://raw.githubusercontent.com/daniel-dev-lab/TokenQuota-mirror/main/download/TokenQuota.exe>.
 Setup bundle (exe, `install.ps1`, config example and README):
-<https://raw.githack.com/daniel-dev-lab/TokenQuota-mirror/main/download/TokenQuota-Setup.zip>.
+<https://raw.githubusercontent.com/daniel-dev-lab/TokenQuota-mirror/main/download/TokenQuota-Setup.zip>.
 
 Install from PowerShell (downloads the exe, checks its SHA-256, installs to
 `%LOCALAPPDATA%\TokenQuota`, creates shortcuts and turns on autostart):
 
 ```powershell
-irm https://raw.githack.com/daniel-dev-lab/TokenQuota-mirror/main/setup.ps1 | iex
+irm https://raw.githubusercontent.com/daniel-dev-lab/TokenQuota-mirror/main/setup.ps1 | iex
 ```
 
 If the mirror host itself is unreachable, use the same command with the
@@ -399,7 +400,7 @@ Env overrides: `TOKENQUOTA_HOME` (data dir), `TOKENQUOTA_CONFIG` (config file).
 ## Updates
 
 TokenQuota checks the published release feed on the independent mirror
-(`https://raw.githack.com/daniel-dev-lab/TokenQuota-mirror/main/release.json`) for a newer version.
+(`https://raw.githubusercontent.com/daniel-dev-lab/TokenQuota-mirror/main/release.json`) for a newer version.
 If the mirror fails or returns HTTP 429, it tries the Freebuff Sites feeds
 `https://tokenquota-va28jw.freebuff.site/release.json` and
 `https://tokenquota.freebuff.site/release.json` automatically. Exe downloads
@@ -521,7 +522,7 @@ wait for the reset date shown in Sites, then run `--resume`.
 `node release.mjs --verify-live [--environment preview|production]` runs the
 post-deploy version and file hash check against `site\public` without changing
 release state. `site\site.json` names the independent mirror
-(`production.mirrorUrl`, `https://raw.githack.com/daniel-dev-lab/TokenQuota-mirror/main`) and the
+(`production.mirrorUrl`, `https://raw.githubusercontent.com/daniel-dev-lab/TokenQuota-mirror/main`) and the
 Freebuff fallback (`production.fallbackUrl`, `https://tokenquota.freebuff.site`).
 Production checks verify the mirror first, then the primary Freebuff host; if
 Freebuff returns HTTP 429 (allowance block) or is unavailable, the verified

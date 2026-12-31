@@ -5,21 +5,21 @@
   "platform": "windows-x64",
   "files": {
     "exe": {
-      "url": "download/TokenQuota.exe?v=63386963d2f5",
-      "bytes": 24833536,
-      "megabytes": "23.7",
-      "sha256": "63386963d2f56d3551f8ef1864cc1a89dbb4369cc632a0acac5996f1bcc4b867"
+      "url": "download/TokenQuota.exe?v=c5293284726c",
+      "bytes": 24793600,
+      "megabytes": "23.6",
+      "sha256": "c5293284726c6760b63e7239c65f9045cd3c2dd52e68399e79e55f169a1361e0"
     },
     "zip": {
-      "url": "download/TokenQuota-Setup.zip?v=5101bd852a38",
-      "bytes": 9525291,
+      "url": "download/TokenQuota-Setup.zip?v=94fd01355d98",
+      "bytes": 9523015,
       "megabytes": "9.1",
-      "sha256": "5101bd852a38adb101de528b34c8aec35ebf4470b2fdfe09d4e9a2e132a6a0a1"
+      "sha256": "94fd01355d9858c6bdfc917f9a68befe6827ece0fd60f6fa22822f030d4b0119"
     },
     "setup_ps1": {
       "url": "download/setup.ps1",
-      "bytes": 3921,
-      "sha256": "2a73ca7ab107536827502742fc5136f47a46aab95cedae3ca0886b7af2a8c795"
+      "bytes": 3941,
+      "sha256": "e06b81f64e73b541e893926619ad9c92dc907734f58c58aa86b86bb2c657bad5"
     },
     "install_ps1": {
       "url": "download/install.ps1",
@@ -27,14 +27,14 @@
       "sha256": "e7b3b1b6b454cf32dd6a5ab2909d15f306d9430143968c8f638f0fd2f1d316a9"
     },
     "setup_exe": {
-      "url": "download/TokenQuota-Setup.exe?v=165305ec62df",
-      "bytes": 25242693,
-      "megabytes": "24.1",
-      "sha256": "165305ec62df5c59990fbeaab843a04d097f6c2c1e1bef489188c73c91dc5196"
+      "url": "download/TokenQuota-Setup.exe?v=0157618e342d",
+      "bytes": 25202757,
+      "megabytes": "24.0",
+      "sha256": "0157618e342d53465cda21b374884b06764a522130ea4f48936a15364953a9cd"
     }
   },
   "checksums": "download/SHA256SUMS.txt",
-  "setup_command": "irm https://raw.githack.com/daniel-dev-lab/TokenQuota-mirror/main/setup.ps1 | iex",
-  "mirror_base_url": "https://raw.githack.com/daniel-dev-lab/TokenQuota-mirror/main",
+  "setup_command": "irm https://raw.githubusercontent.com/daniel-dev-lab/TokenQuota-mirror/main/setup.ps1 | iex",
+  "mirror_base_url": "https://raw.githubusercontent.com/daniel-dev-lab/TokenQuota-mirror/main",
   "fallback_base_url": "https://tokenquota.freebuff.site"
 }

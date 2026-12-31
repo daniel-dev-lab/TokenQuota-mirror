@@ -11,15 +11,15 @@
       "sha256": "c5293284726c6760b63e7239c65f9045cd3c2dd52e68399e79e55f169a1361e0"
     },
     "zip": {
-      "url": "download/TokenQuota-Setup.zip?v=94fd01355d98",
-      "bytes": 9523015,
+      "url": "download/TokenQuota-Setup.zip?v=ffe4bcedc8e8",
+      "bytes": 9523180,
       "megabytes": "9.1",
-      "sha256": "94fd01355d9858c6bdfc917f9a68befe6827ece0fd60f6fa22822f030d4b0119"
+      "sha256": "ffe4bcedc8e8975ad1ba6a43c24a8bb75ed5609dd83d2d16da9a787e9f0511cc"
     },
     "setup_ps1": {
       "url": "download/setup.ps1",
-      "bytes": 3941,
-      "sha256": "e06b81f64e73b541e893926619ad9c92dc907734f58c58aa86b86bb2c657bad5"
+      "bytes": 3950,
+      "sha256": "d24e77c55e6879a72df2db3c52679e9013c479f6bf7f36590a5c8473feb963e6"
     },
     "install_ps1": {
       "url": "download/install.ps1",
@@ -27,14 +27,14 @@
       "sha256": "e7b3b1b6b454cf32dd6a5ab2909d15f306d9430143968c8f638f0fd2f1d316a9"
     },
     "setup_exe": {
-      "url": "download/TokenQuota-Setup.exe?v=0157618e342d",
-      "bytes": 25202757,
+      "url": "download/TokenQuota-Setup.exe?v=3429d9f3a410",
+      "bytes": 25203269,
       "megabytes": "24.0",
-      "sha256": "0157618e342d53465cda21b374884b06764a522130ea4f48936a15364953a9cd"
+      "sha256": "3429d9f3a410076e56e3f8193c6b1e1269c713e10c63c80e29103f2bf7228473"
     }
   },
   "checksums": "download/SHA256SUMS.txt",
-  "setup_command": "irm https://raw.githubusercontent.com/daniel-dev-lab/TokenQuota-mirror/main/setup.ps1 | iex",
+  "setup_command": "irm https://raw.githubusercontent.com/daniel-dev-lab/TokenQuota-mirror/main/download/setup.ps1 | iex",
   "mirror_base_url": "https://raw.githubusercontent.com/daniel-dev-lab/TokenQuota-mirror/main",
   "fallback_base_url": "https://tokenquota.freebuff.site"
 }

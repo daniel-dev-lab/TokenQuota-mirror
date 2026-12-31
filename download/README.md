@@ -106,14 +106,14 @@ Install from PowerShell (downloads the exe, checks its SHA-256, installs to
 `%LOCALAPPDATA%\TokenQuota`, creates shortcuts and turns on autostart):
 
 ```powershell
-irm https://raw.githubusercontent.com/daniel-dev-lab/TokenQuota-mirror/main/setup.ps1 | iex
+irm https://raw.githubusercontent.com/daniel-dev-lab/TokenQuota-mirror/main/download/setup.ps1 | iex
 ```
 
 If the mirror host itself is unreachable, use the same command with the
 fallback host:
 
 ```powershell
-irm https://tokenquota.freebuff.site/setup.ps1 | iex
+irm https://tokenquota.freebuff.site/download/setup.ps1 | iex
 ```
 
 Fallback hosts: <https://tokenquota-va28jw.freebuff.site> and
@@ -528,8 +528,12 @@ Production checks verify the mirror first, then the primary Freebuff host; if
 Freebuff returns HTTP 429 (allowance block) or is unavailable, the verified
 mirror still lets the release pass. The generated `release.json` and
 `setup.ps1` use the mirror first and the fallback host for automatic download
-fallback. Publish `site/public` to the mirror host before users download from
-it.
+fallback. Publish `site/public` to the public `TokenQuota-mirror` repository
+byte-exact (disable Git line-ending conversion, for example with
+`core.autocrlf=false` and `* -text` in `.gitattributes`) before users download
+from it. GitHub's `raw.githubusercontent.com` branch URLs can serve a cached
+copy for up to five minutes after a push; wait for that cache to refresh before
+live verification, or pass a larger `--wait` value.
 
 Options: `--bump patch|minor|major` (default `patch`), `--version X.Y.Z`,
 `--keep-version`, `--cancel`, `--base-url URL`, and `--wait SECONDS` (live check

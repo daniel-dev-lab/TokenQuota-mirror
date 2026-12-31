@@ -1,7 +1,7 @@
 <#
   TokenQuota 1.10.0 web installer for Windows.
   Run it from PowerShell:
-      irm https://raw.githubusercontent.com/daniel-dev-lab/TokenQuota-mirror/main/setup.ps1 | iex
+      irm https://raw.githubusercontent.com/daniel-dev-lab/TokenQuota-mirror/main/download/setup.ps1 | iex
   It downloads TokenQuota.exe and install.ps1, checks the exe's SHA-256, then
   runs install.ps1. That copies the app to %LOCALAPPDATA%\TokenQuota, creates
   Desktop and Start menu shortcuts and turns on "start with Windows".

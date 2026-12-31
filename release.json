@@ -1,0 +1,40 @@
+{
+  "product": "TokenQuota",
+  "version": "1.10.0",
+  "release_date": "2026-12-31",
+  "platform": "windows-x64",
+  "files": {
+    "exe": {
+      "url": "download/TokenQuota.exe?v=9b39239be317",
+      "bytes": 24793600,
+      "megabytes": "23.6",
+      "sha256": "9b39239be317fce5a08591ac47ec127bffe265410994c7966eef46e5451c3249"
+    },
+    "zip": {
+      "url": "download/TokenQuota-Setup.zip?v=29e46b641784",
+      "bytes": 9523369,
+      "megabytes": "9.1",
+      "sha256": "29e46b641784ecfb01a7de6e827f9c4c9e7f4a436b8ecc3855bafffd4023d01f"
+    },
+    "setup_ps1": {
+      "url": "download/setup.ps1",
+      "bytes": 3899,
+      "sha256": "bc9c6f290685521b1b904b27c649b9b8bad09a7b0ada8bb246734704258ad95b"
+    },
+    "install_ps1": {
+      "url": "download/install.ps1",
+      "bytes": 15630,
+      "sha256": "e7b3b1b6b454cf32dd6a5ab2909d15f306d9430143968c8f638f0fd2f1d316a9"
+    },
+    "setup_exe": {
+      "url": "download/TokenQuota-Setup.exe?v=e56579efd158",
+      "bytes": 25202757,
+      "megabytes": "24.0",
+      "sha256": "e56579efd158f861b308182b9a0e826fbf88f9752a9367ecd6b4ba392a04481b"
+    }
+  },
+  "checksums": "download/SHA256SUMS.txt",
+  "setup_command": "irm https://daniel-dev-lab.github.io/TokenQuota-mirror/setup.ps1 | iex",
+  "mirror_base_url": "https://daniel-dev-lab.github.io/TokenQuota-mirror",
+  "fallback_base_url": "https://tokenquota.freebuff.site"
+}

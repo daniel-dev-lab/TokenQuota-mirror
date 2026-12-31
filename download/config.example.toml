@@ -1,0 +1,360 @@
+# TokenQuota example config — copy to %APPDATA%\TokenQuota\config.toml
+# (running TokenQuota.exe --init writes defaults there automatically).
+# Prefer environment variables for secrets; keys below can stay empty.
+
+[general]
+dashboard_port = 7432
+dashboard_host = "127.0.0.1"   # 127.0.0.1 = PC only; "0.0.0.0" = paired read-only phones on your network (see Phone access below)
+proxy_enabled = false
+proxy_port = 8787
+proxy_upstream = "openai"      # provider id the metering proxy forwards to
+# proxy_cap_mode = "off"       # off | warn | block: proxy adds a warning header or returns HTTP 429 when a spend limit is reached (guard limits below need warn or block)
+# proxy_daily_limit_usd = 10.0 # optional daily limit (local day in time_zone, all recorded sources) checked by the proxy; daily_budget_usd, weekly_budget_usd and the cycle-based monthly_budget_usd also cap the proxy in warn/block mode
+# proxy_short_window_secs = 300 # runaway guard window in seconds (1-3600); used with proxy_short_window_limit_usd
+# proxy_short_window_limit_usd = 2.0 # optional burst limit for proxy spend in the short window
+# proxy_session_limit_usd = 5.0 # optional per-session proxy spend limit over the rolling last 24 hours
+# proxy_max_request_usd = 0.50 # optional estimated single-request cost limit checked before forwarding
+# proxy_kill_switch = false    # latching stop switch: block every proxy request with HTTP 429 until released (tray menu or Settings)
+# time_zone = "UTC"              # reporting time zone for today, day/week/month boundaries, calendar, weekly compare, monthly budget cycle start/reset, weekly budget, safe daily and alerts: "UTC" | "local" (OS zone with DST) | fixed offset like "+02:00" or "-05:30". Raw event timestamps stay in UTC.
+# alert_webhook_url = "https://hooks.slack.com/services/..."  # optional alert webhook (JSON POST, Slack/Discord fields included) for budget, quota, spend anomaly and big jump alerts
+poll_interval_secs = 300       # provider API polling interval
+scan_interval_secs = 60        # local log scanning interval
+# retention_days = 0           # 0 keeps all history; 1..3650 prunes rows older than this many days after each scan
+# auto_backup = true           # verified daily backups while the tray app, --dashboard, --proxy or --gui runs; manual --backup still works when false
+# auto_backup_keep = 7         # newest daily snapshots to keep (1..60); manual and other backups are not pruned
+alert_thresholds = [50.0, 75.0, 90.0, 95.0]  # quota/budget alert thresholds (%) -> Windows toast notifications
+# Background spend alerts also toast and post to the webhook when today's (or yesterday's) spend is an anomaly
+# (day total >= $1.00 and 2x usual; project/model >= $5.00 and 2x usual) or a big jump (>= $5.00 and 50% day over day)
+# on the configured spend basis. Headless proxy and native-only GUI modes check every 5 seconds. Each key alerts once,
+# repeats are held for a 1-hour cooldown and then only re-alert on a higher severity or a rise of at least $1.00 and 10%.
+# Same-kind findings from one check are grouped into one toast and webhook. Today's totals stop at the current time.
+open_browser_on_start = false  # show the native window on start (otherwise it lives in the tray)
+default_chart = "bar"        # native window initial chart: bar | line | area
+# accent = "cyan"              # cyan | emerald | violet | amber | rose
+# density = "comfortable"      # comfortable | compact
+update_check = true            # look for a newer release at start + every 6 h (no credentials sent)
+# monthly_budget_usd = 200.0   # optional overall monthly budget (USD): shows a safe daily amount, warns at 50/75/90%, alerts when spend or forecast crosses it, and reminds daily while spend stays over budget. Compared against the spend basis in [billing] (cash spend by default) over the monthly budget cycle.
+# monthly_cycle_start_day = 1   # day of month (1-31) when the monthly budget cycle starts; day 1 is the calendar month. Days past a short month clamp to its last day (day 31 starts on Feb 28/29). Drives budgets, forecast, alerts, calendar, next-month, cash flow, monthly history, project budgets and the proxy monthly cap.
+# daily_budget_usd = 10.0      # optional overall daily budget (USD): warns at 50/75/90%, alerts at 100% and reminds every 24h while at/over; sets the calendar daily target and adds a proxy daily cap. Spend uses the [billing] basis and excludes monthly plan fees.
+# weekly_budget_usd = 60.0     # optional overall weekly budget (USD, Monday-start week in time_zone): same alerts, replaces the weekly share of the monthly budget in week compare, flags weeks over budget in the calendar and adds a proxy weekly cap. Spend uses the [billing] basis and excludes monthly plan fees.
+# update_url = "https://daniel-dev-lab.github.io/TokenQuota-mirror/release.json"  # release feed override (mirror-first by default, then the Freebuff fallback hosts); use https:// for remote hosts (http:// is accepted for loopback only, with a --check-config warning)
+# Optional signed price-list feed (new models get prices without a full release).
+# TokenQuota checks the Ed25519 signature against the official key built into
+# the exe before showing a preview or applying; it never fetches this URL
+# automatically. Use https:// for remote hosts (http:// is accepted for
+# loopback tests only). Preview/apply from Settings or `--price-list preview|apply`.
+# price_list_url = "https://tokenquota-va28jw.freebuff.site/prices.json"
+# Optional override of the trusted Ed25519 public key for a self-hosted feed:
+# 64 hex characters or base64 of the 32-byte key. Leave empty to use the
+# official key built into TokenQuota.
+# price_list_public_key = ""
+
+# --- Phone access (read-only) and HTTPS ---------------------------------------
+# Phones and tablets on your network must redeem a random, single-use pairing
+# code (10 minute expiry) from Settings -> Phone access on the PC. Remote
+# devices get GET/HEAD-only access with an HttpOnly cookie that can be revoked
+# in Settings at any time. All writes and pairing management stay local-only.
+# To turn on phone access, listen on the LAN and restart TokenQuota:
+# dashboard_host = "0.0.0.0"
+# Then open http://127.0.0.1:7432/ on the PC (with built-in HTTPS below, open
+# https://localhost:7432/ instead; pairing controls need a loopback Host),
+# go to Settings -> Phone access and create a code or show its QR code.
+#
+# Phone install (Add to Home Screen) and the offline cache need HTTPS with a
+# trusted certificate. Pick one option and set phone_url to its origin:
+# 1) Built-in HTTPS: point these at a PEM certificate chain and its unencrypted
+#    PEM private key (PKCS#8, PKCS#1 or SEC1), for example a Tailscale cert:
+#    dashboard_tls_cert = "C:\\certs\\dashboard.pem"
+#    dashboard_tls_key = "C:\\certs\\dashboard-key.pem"
+#    phone_url = "https://your-pc.your-tailnet.ts.net:7432"
+#    Manage pairing on the PC at https://localhost:7432/ (the public phone
+#    address counts as remote; accept a local certificate-name warning or use
+#    a certificate that includes localhost).
+# 2) Reverse proxy, Tailscale Serve or Cloudflare Tunnel in front of the
+#    loopback dashboard (forward the original Host and X-Forwarded-Proto:
+#    https; never rewrite Host to localhost). Manage pairing on the PC at
+#    http://127.0.0.1:7432/:
+#    phone_url = "https://quota.example.ts.net"
+# Without HTTPS the pairing link is plain http://<LAN-IP>:7432 for read-only
+# viewing on the same Wi-Fi; browsers will not install it or cache it offline.
+# phone_url must be an origin only (scheme://host[:port]); https:// for any
+# host, http:// accepted for loopback tests. See README: Phone access and HTTPS.
+# phone_url = "https://quota.example.ts.net"
+# dashboard_tls_cert = ""
+# dashboard_tls_key = ""
+
+# --- Cash spend vs API list-price value --------------------------------------
+# Budgets, forecasts, budget alerts, the budget plan, week compare, next month,
+# the spend calendar, provider USD budgets and the proxy spend cap use real
+# cash spend by default: pay-as-you-go usage (proxy, API keys, other tools) plus
+# enabled monthly plan fees below. Usage covered by an enabled subscription
+# plan counts as API list-price value, not cash. Set spend_basis = "list" to
+# count every priced event at API list price and ignore plan fees in budgets
+# and forecasts. Reports (--report, --top, --models, --sessions, exports) stay
+# at API list price; --cash-flow and /api/cash-flow always show both sides.
+#
+# When [billing] is omitted, five plans are enabled by default with no fees:
+#   claude   = scanner:claude-code (anthropic)
+#   codex    = scanner:codex (openai)
+#   copilot  = scanner:vscode-copilot (github)
+#   cursor   = scanner:cursor (cursor)
+#   freebuff = scanner:freebuff* (freebuff, prefix match)
+# Omitting `plans` under [billing] keeps those defaults; `plans = []` disables all.
+# [billing]
+# spend_basis = "cash"              # cash (default) | list
+#
+# [[billing.plans]]
+# id = "claude"
+# label = "Claude Code"
+# source = "scanner:claude-code"    # exact event source, or prefix ending in *
+# provider = "anthropic"            # optional provider filter; empty = any provider
+# enabled = true                    # false = pay-as-you-go (usage is cash, fee not charged)
+# monthly_usd = 20.0                # optional fixed monthly fee in USD (cash when enabled)
+
+
+# Optional per-project monthly budgets (USD). A project tag comes from scanner
+# workspace metadata, the proxy x-tokenquota-project header, CSV import or
+# --project filters. Budgets compare the current local calendar month on the
+# spend basis in [billing] (cash by default). Status: ok, warning at 75%, over
+# at 100%. The metering proxy checks the project budget for tagged requests
+# when proxy_cap_mode is warn or block. Tags compare case-insensitively.
+# [[projects]]
+# name = "my-app"
+# budget_usd = 50.0
+
+# Extra JSONL log files/dirs to scan generically (%USERPROFILE%, %APPDATA%, ~/ supported).
+# watch_paths = ["%USERPROFILE%\\my-agent\\logs"]
+
+# Optional price overrides in USD per 1M tokens (prefix-matched; longest wins).
+# Built-in prices cover major OpenAI/Anthropic/Google/DeepSeek/xAI/Mistral models.
+# Unknown or new models still add tokens but no cost; --doctor and the dashboards
+# list that unpriced usage, and the web dashboard has an Add override form.
+# Adding or changing a price recalculates existing events priced by the table
+# (provider-reported API costs are kept), so forecasts and budget alerts include it.
+# [pricing."gpt-5"]
+# input = 1.25
+# output = 10.0
+# cache_read = 0.125
+# cache_creation = 0.0
+
+# --- Providers -----------------------------------------------------------------
+# api_key may be left empty to use api_key_env. Local tool credentials
+# (OpenCode auth.json keys, Claude Code OAuth login, Freebuff CLI login) are
+# opt-in per provider: set local_credentials = true on an enabled provider to
+# use them when no token is supplied here or in the environment.
+# local_credentials defaults to false. When it is off, TokenQuota only checks
+# whether a matching usable credential exists (OpenCode key entry, non-expired
+# Claude OAuth token, Freebuff Credential Manager entry) for an enabled provider
+# with no supplied key, so the dashboards can show a one-click opt-in notice;
+# expired Claude logins are not offered, and the value is not used or shown
+# until you turn it on.
+# OpenCode auth.json and the Freebuff CLI login are re-read on every lookup, so
+# key changes and new logins apply without a restart. Claude Code OAuth logins
+# whose expiresAt time has passed are ignored and reported as expired.
+# Keys saved from Settings are encrypted with Windows DPAPI (current user) and
+# written as api_key_protected / admin_key_protected; plaintext api_key /
+# admin_key values in older configs still load and are protected automatically
+# at startup (or on the next save).
+# limit_usd / limit_tokens turn counted usage into a quota % even for providers
+# without a quota API. `--budgets` and the web Budgets panel track both against
+# the last 30 days (warning at 75%, over at 100%); when both are set, limit_usd
+# drives the provider's quota %. limit_usd follows [billing] spend_basis (cash
+# by default, excluding subscription-covered usage); limit_tokens counts every
+# token. `kind` must be a catalogue kind or "generic";
+# an unknown kind falls back to the generic OpenAI-compatible poller and is
+# reported as a warning by `--check-config`.
+
+[[providers]]
+id = "openai"
+kind = "openai"
+enabled = true
+api_key = ""
+api_key_env = "OPENAI_API_KEY"   # org usage/costs APIs need an Admin key (sk-admin-...)
+base_url = "https://api.openai.com/v1"
+org_id = ""
+limit_usd = 100.0
+
+[[providers]]
+id = "anthropic"
+kind = "anthropic"
+enabled = true
+local_credentials = false        # true = use the Claude Code OAuth login for subscription quota when no key is set; when off, only whether a non-expired login exists is checked for the opt-in notice
+api_key = ""
+api_key_env = "ANTHROPIC_API_KEY"
+admin_key_env = "ANTHROPIC_ADMIN_KEY"  # enables Analytics/usage APIs
+base_url = "https://api.anthropic.com/v1"
+# Claude Code's OAuth login supplies subscription quota only when this provider
+# is enabled, local_credentials = true, and no api_key, API key env or admin
+# key is supplied. An expired expiresAt is not used; `TokenQuota --doctor`
+# reports the login as expired until `claude` signs in again.
+
+[[providers]]
+id = "openrouter"
+kind = "openrouter"
+enabled = true
+api_key = ""
+api_key_env = "OPENROUTER_API_KEY"
+base_url = "https://openrouter.ai/api/v1"
+
+[[providers]]
+id = "deepseek"
+kind = "deepseek"
+enabled = true
+api_key = ""
+api_key_env = "DEEPSEEK_API_KEY"
+base_url = "https://api.deepseek.com/v1"
+
+[[providers]]
+id = "google"
+kind = "google"
+enabled = true
+api_key = ""
+api_key_env = "GEMINI_API_KEY"   # GOOGLE_API_KEY also accepted
+base_url = "https://generativelanguage.googleapis.com/v1beta"
+# options = { project_id = "my-gcp-project" }  # Vertex quota limits (needs GOOGLE_ACCESS_TOKEN)
+
+[[providers]]
+id = "azure"
+kind = "azure"
+enabled = true
+api_key = ""
+api_key_env = "AZURE_OPENAI_API_KEY"
+base_url = ""
+# options = { endpoint = "https://myresource.openai.azure.com", api_version = "2024-10-21",
+#             subscription_id = "...", resource_group = "...", account_name = "...",
+#             arm_token_env = "AZURE_ARM_TOKEN" }
+
+[[providers]]
+id = "groq"
+kind = "groq"
+enabled = true
+api_key = ""
+api_key_env = "GROQ_API_KEY"
+base_url = "https://api.groq.com/openai/v1"
+
+[[providers]]
+id = "mistral"
+kind = "mistral"
+enabled = true
+api_key = ""
+api_key_env = "MISTRAL_API_KEY"  # admin usage/spend-limit via MISTRAL_ADMIN_KEY
+base_url = "https://api.mistral.ai/v1"
+
+[[providers]]
+id = "together"
+kind = "together"
+enabled = true
+api_key = ""
+api_key_env = "TOGETHER_API_KEY"  # must be org-scoped for billing usage
+base_url = "https://api.together.ai/v1"
+
+[[providers]]
+id = "fireworks"
+kind = "fireworks"
+enabled = true
+api_key = ""
+api_key_env = "FIREWORKS_API_KEY"
+base_url = "https://api.fireworks.ai/inference/v1"
+# options = { account_id = "..." }  # or env FIREWORKS_ACCOUNT_ID
+
+[[providers]]
+id = "xai"
+kind = "xai"
+enabled = true
+api_key = ""
+api_key_env = "XAI_API_KEY"      # management billing via XAI_MANAGEMENT_API_KEY + team_id
+base_url = "https://api.x.ai/v1"
+# options = { team_id = "..." }
+
+[[providers]]
+id = "cohere"
+kind = "cohere"
+enabled = true
+api_key = ""
+api_key_env = "COHERE_API_KEY"
+base_url = "https://api.cohere.ai/v2"
+
+[[providers]]
+id = "perplexity"
+kind = "perplexity"
+enabled = true
+api_key = ""
+api_key_env = "PERPLEXITY_API_KEY"
+base_url = "https://api.perplexity.ai"
+
+[[providers]]
+id = "github"
+kind = "github"
+enabled = true
+api_key = ""
+api_key_env = "GITHUB_TOKEN"
+base_url = "https://models.github.ai/inference"
+
+[[providers]]
+id = "ollama"
+kind = "ollama"
+enabled = true
+api_key = ""
+api_key_env = ""
+base_url = "http://127.0.0.1:11434"
+
+[[providers]]
+id = "lmstudio"
+kind = "lmstudio"
+enabled = true
+api_key = ""
+api_key_env = ""
+base_url = "http://127.0.0.1:1234/v1"
+
+[[providers]]
+id = "llamacpp"
+kind = "llamacpp"
+enabled = true
+api_key = ""
+api_key_env = ""
+base_url = "http://127.0.0.1:8080/v1"
+
+[[providers]]
+id = "bedrock"
+kind = "bedrock"
+enabled = true
+api_key = ""
+api_key_env = ""
+base_url = ""
+# options = { region = "us-east-1" }  # creds: AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY env
+
+[[providers]]
+id = "freebuff"
+kind = "freebuff"
+enabled = true
+local_credentials = false        # true = read the Freebuff CLI login (Windows Credential Manager) when no token is set
+api_key = ""
+api_key_env = "FREEBUFF_TOKEN"   # the Freebuff CLI login is used only when this provider is enabled with local_credentials = true and no token is supplied here or in FREEBUFF_TOKEN; when off, only whether the entry exists is checked for the opt-in notice
+base_url = "https://www.codebuff.com"
+
+# Additional OpenAI-compatible presets (kind = generic polling):
+#   cerebras      CEREBRAS_API_KEY    https://api.cerebras.ai/v1
+#   sambanova     SAMBANOVA_API_KEY   https://api.sambanova.ai/v1
+#   deepinfra     DEEPINFRA_TOKEN     https://api.deepinfra.com/v1/openai
+#   novita        NOVITA_API_KEY      https://api.novita.ai/v3/openai
+#   moonshot      MOONSHOT_API_KEY    https://api.moonshot.ai/v1
+#   zhipu         ZHIPU_API_KEY       https://open.bigmodel.cn/api/paas/v4
+#   dashscope     DASHSCOPE_API_KEY   https://dashscope-intl.aliyuncs.com/compatible-mode/v1
+#   minimax       MINIMAX_API_KEY     https://api.minimax.io/v1
+#   huggingface   HF_TOKEN            https://router.huggingface.co/v1
+# Freebuff live account usage uses a configured/env token first, else the
+# Freebuff CLI login (Windows Credential Manager) only when the freebuff
+# provider is enabled with local_credentials = true. Disabled providers are not
+# checked and use no local tool credentials.
+# They are added to your config automatically on first load (catalogue);
+# set their env vars and optionally limit_usd for quota %.
+
+# Any other OpenAI-compatible endpoint:
+# [[providers]]
+# id = "my-provider"
+# kind = "generic"
+# enabled = true
+# api_key_env = "MY_PROVIDER_API_KEY"
+# base_url = "https://api.example.com/v1"
+# [providers.options]
+# usage_path = "usage"   # optional: GET {base_url}/{usage_path} parsed for token totals

@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TokenQuota — LLM token usage and cost in your Windows tray</title>
+<meta name="description" content="TokenQuota counts tokens and cost across 20+ AI providers, local CLIs and desktop apps in one local SQLite database. Windows tray app with a native dashboard, weekly and monthly reports, a month-end spend forecast, Windows toast budget alerts and a metering proxy.">
+<meta name="theme-color" content="#08101a">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  :root{
+    --ink:#08101a; --ink-2:#0b1521; --panel:#0f1b29; --panel-2:#132233;
+    --line:#1d3145; --line-soft:#152536;
+    --txt:#e7eff7; --mut:#96a9bd; --dim:#788da3;
+    --cyan:#3ad2ee; --mint:#3ddc97; --amber:#f6c453; --coral:#f87171; --violet:#a78bfa;
+    --display:"Bahnschrift","DIN Alternate","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+    --body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+    --mono:"Cascadia Code","Cascadia Mono",Consolas,"SF Mono",monospace;
+    --wrap:1160px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--ink);color:var(--txt);font:16px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+  img{display:block}
+  a{color:var(--cyan);text-decoration:none}
+  a:hover{text-decoration:underline;text-underline-offset:3px}
+  :focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:4px}
+  .wrap{max-width:var(--wrap);margin:0 auto;padding:0 28px}
+  .skip{position:absolute;left:-9999px;top:8px;background:var(--cyan);color:#04222c;padding:8px 12px;border-radius:6px;z-index:99;font-weight:600}
+  .skip:focus{left:12px}
+  code{font-family:var(--mono);font-size:.86em;color:#c3e7f4;background:#0a1622;border:1px solid var(--line-soft);border-radius:4px;padding:1px 5px}
+  kbd{font:600 .78em var(--mono);color:#d7e6f3;background:#0e1c2b;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:1px 5px}
+
+  /* Header */
+  .top{position:sticky;top:0;z-index:30;background:rgba(8,16,26,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line-soft)}
+  .bar{display:flex;align-items:center;gap:26px;height:64px}
+  .brand{display:flex;align-items:center;gap:10px;color:var(--txt);font:600 1.12rem/1 var(--display);letter-spacing:.01em}
+  .brand:hover{text-decoration:none;color:#fff}
+  .nav{display:flex;gap:24px;margin-left:auto}
+  .nav a{color:var(--mut);font-size:.92rem;font-weight:500}
+  .nav a:hover{color:var(--txt);text-decoration:none}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;font:600 .95rem/1.2 var(--body);color:var(--txt);background:transparent;border:1px solid #2a425b;border-radius:8px;padding:13px 18px;cursor:pointer;text-align:center;transition:background .15s,border-color .15s,color .15s}
+  .btn:hover{border-color:#3d5d7e;background:#10202f;text-decoration:none}
+  .btn svg{flex:none}
+  .btn-primary{background:var(--cyan);color:#04222c;border-color:var(--cyan)}
+  .btn-primary:hover{background:#68e2f6;border-color:#68e2f6;color:#04222c}
+  .btn-small{padding:9px 14px;font-size:.88rem}
+  .btn-wide{width:100%;padding:15px 20px;font-size:1rem}
+
+  /* Hero */
+  .hero{padding:64px 0 56px;border-bottom:1px solid var(--line-soft);overflow:hidden}
+  .hero-grid{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:48px;align-items:center}
+  .kicker{font:500 .875rem/1.3 var(--body);color:var(--mut);margin:0 0 18px}
+  h1{font:600 clamp(2.6rem,4.5vw,4.05rem)/.98 var(--display);letter-spacing:-.015em;margin:0 0 20px;text-wrap:balance}
+  .lede{font-size:1.075rem;line-height:1.6;color:#bcccdc;max-width:46ch;margin:0 0 28px}
+  .cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+  .meta-line{font-size:.82rem;color:var(--dim);margin:0}
+
+  /* Stage: app window + taskbar mockup */
+  .stage{position:relative;min-width:0}
+  .stage::before{content:"";position:absolute;inset:-48px -90px -36px -24px;z-index:0;pointer-events:none;
+    background-image:linear-gradient(var(--line-soft) 1px,transparent 1px),linear-gradient(90deg,var(--line-soft) 1px,transparent 1px);
+    background-size:28px 28px;opacity:.55;
+    -webkit-mask-image:radial-gradient(ellipse at 56% 46%,#000 32%,transparent 72%);
+    mask-image:radial-gradient(ellipse at 56% 46%,#000 32%,transparent 72%)}
+  .appwin{position:relative;z-index:1;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;
+    box-shadow:0 34px 70px -34px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.03);
+    animation:rise .65s cubic-bezier(.2,.7,.2,1) both}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .win-bar{display:flex;align-items:center;justify-content:space-between;height:34px;padding:0 10px 0 12px;background:#0c1622;border-bottom:1px solid var(--line-soft)}
+  .win-title{display:flex;align-items:center;gap:7px;font:600 .74rem/1 var(--body);color:#b9c9d9}
+  .win-ctl{display:flex;gap:14px;font-size:.68rem;color:var(--dim);line-height:1}
+  .win-ctl i{font-style:normal}
+  .win-body{display:grid;grid-template-columns:122px minmax(0,1fr);background:#0b1420}
+  .win-side{display:flex;flex-direction:column;gap:2px;padding:12px 8px;background:#0d1825;border-right:1px solid var(--line-soft)}
+  .side-item{font-size:.72rem;font-weight:500;color:var(--dim);padding:6px 9px;border-radius:6px}
+  .side-item.active{color:#dff6fd;background:#122a3a;box-shadow:inset 2px 0 0 var(--cyan)}
+  .side-foot{margin-top:auto;display:flex;align-items:center;gap:6px;font-size:.6rem;color:var(--dim);padding:6px 9px 2px}
+  .live-dot{width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 3px rgba(61,220,151,.15)}
+  .win-main{padding:12px 14px 14px;min-width:0}
+  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:9px}
+  .kpi{background:var(--panel-2);border:1px solid var(--line-soft);border-radius:8px;padding:7px 9px 8px;min-width:0}
+  .kpi .k{font-size:.58rem;color:var(--dim);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font:600 1.02rem/1.25 var(--display);color:var(--txt);margin-top:2px}
+  .kpi .s{font-size:.62rem;color:var(--mut)}
+  .chart-card{background:var(--panel-2);border:1px solid var(--line-soft);border-radius:8px;padding:9px 10px 8px;margin-bottom:9px}
+  .chart-head{display:flex;align-items:center;gap:7px;margin-bottom:4px}
+  .chart-title{font:600 .72rem/1 var(--body);color:#cfdded}
+  .range-pill{font-size:.58rem;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:1px 6px;line-height:1.4}
+  .seg{margin-left:auto;display:flex;gap:2px;background:#0b1521;border:1px solid var(--line-soft);border-radius:6px;padding:2px}
+  .seg button{font:600 .6rem/1 var(--body);color:var(--dim);background:transparent;border:0;border-radius:4px;padding:4px 7px;cursor:pointer}
+  .seg button:hover{color:var(--txt)}
+  .seg button.on{background:#0e7490;color:#fff}
+  #mockChart{display:block;width:100%;height:146px}
+  .chart-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.6rem;color:var(--mut);margin-top:2px}
+  .chart-legend i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:4px;vertical-align:0}
+  .provs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .prov{display:flex;align-items:center;gap:8px;background:var(--panel-2);border:1px solid var(--line-soft);border-radius:8px;padding:7px 8px;min-width:0}
+  .prov b{display:block;font:600 .68rem/1.25 var(--body);color:#d5e2ef;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .prov em{display:block;font-style:normal;font-size:.58rem;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .donut{--pct:50;--col:var(--mint);width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(var(--col) calc(var(--pct)*1%),#1a2c3f 0)}
+  .donut::before{content:"";grid-area:1/1;width:22px;height:22px;border-radius:50%;background:var(--panel-2)}
+  .donut span{grid-area:1/1;z-index:1;font:600 .52rem/1 var(--mono);color:#dbe7f2}
+
+  .tray{position:relative;z-index:1;margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+    background:#0c1826;border:1px solid var(--line);border-radius:10px;padding:7px 10px;box-shadow:0 18px 34px -24px rgba(0,0,0,.85)}
+  .tray-left{display:flex;align-items:center;gap:10px;min-width:0}
+  .win-btn{display:grid;place-items:center;width:24px;height:24px;border-radius:5px;color:#9fc0dd}
+  .win-btn svg{fill:currentColor}
+  .tray-search{display:flex;align-items:center;gap:6px;height:26px;min-width:110px;max-width:170px;flex:1;padding:0 10px;border-radius:99px;background:#101f30;border:1px solid var(--line-soft);color:var(--dim);font-size:.68rem}
+  .tray-right{display:flex;align-items:center;gap:12px}
+  .tray-chev{color:var(--dim);font-size:.66rem;line-height:1}
+  .tray-app{--ring:var(--amber);display:inline-flex;align-items:center;gap:4px;background:transparent;border:1px solid transparent;border-radius:6px;padding:3px 5px;cursor:pointer;color:var(--txt)}
+  .tray-app:hover{border-color:var(--line);background:#10202f}
+  .tray-pct{font:700 .72rem/1 var(--mono);color:var(--ring)}
+  .tray-clock{display:flex;flex-direction:column;align-items:flex-end;font-size:.66rem;line-height:1.25;color:#c5d4e3}
+  .tray-clock span{font-size:.58rem;color:var(--dim)}
+  .tray-tip{position:absolute;right:74px;bottom:calc(100% + 9px);z-index:2;white-space:nowrap;background:#0e1c2c;border:1px solid #29445f;border-radius:6px;padding:5px 9px;font-size:.7rem;color:#d5e3f0;box-shadow:0 12px 24px -12px rgba(0,0,0,.9);pointer-events:none}
+  .tray-tip::after{content:"";position:absolute;right:26px;top:100%;width:7px;height:7px;background:#0e1c2c;border-right:1px solid #29445f;border-bottom:1px solid #29445f;transform:translateY(-4px) rotate(45deg)}
+  .stage-note{position:relative;z-index:1;font-size:.78rem;color:var(--dim);margin:12px 2px 0;line-height:1.5}
+
+  /* Sections */
+  .sec{padding:76px 0;border-bottom:1px solid var(--line-soft)}
+  .sheet{display:grid;grid-template-columns:280px minmax(0,1fr);gap:56px;align-items:start}
+  .sheet-head h2{font:600 clamp(1.7rem,2.5vw,2.25rem)/1.08 var(--display);letter-spacing:-.01em;margin:0 0 14px;text-wrap:balance}
+  .sheet-head p{color:var(--mut);line-height:1.62;margin:0;font-size:.97rem}
+
+  .spec{margin:0;display:flex;flex-direction:column}
+  .spec-row{display:grid;grid-template-columns:196px minmax(0,1fr);gap:22px;padding:17px 0;border-top:1px solid var(--line-soft)}
+  .spec-row:first-child{border-top:0;padding-top:2px}
+  .spec-row:last-child{padding-bottom:0}
+  .spec dt{display:flex;align-items:center;gap:10px;font:600 .98rem/1.3 var(--body);color:#dce8f3}
+  .spec dt svg{flex:none;color:var(--cyan)}
+  .spec dd{margin:0;color:var(--mut);line-height:1.62;font-size:.95rem}
+  .spec dd b{color:#cad9e7;font-weight:600}
+
+  .coverage{display:grid;grid-template-columns:1fr 1fr;gap:26px 40px}
+  .cov h3{display:flex;align-items:center;gap:9px;font:600 .97rem/1.3 var(--body);margin:0 0 9px;color:#dce8f3}
+  .cov p{margin:0;color:var(--mut);font-size:.93rem;line-height:1.65}
+  .cov-wide{grid-column:1/-1;border-top:1px solid var(--line-soft);padding-top:22px}
+  .cov .fine{margin-top:11px;color:#b9c9d9;font-size:.9rem}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+  .dot-mint{background:var(--mint)} .dot-cyan{background:var(--cyan)} .dot-violet{background:var(--violet)}
+
+  /* Download */
+  .dl-main{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px}
+  .dl-title-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+  .dl-title-row h3{font:600 1.14rem/1.2 var(--display);letter-spacing:.01em;margin:0}
+  .tag{font:600 .7rem/1 var(--mono);color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:4px 9px}
+  .dl-main p{color:var(--mut);font-size:.93rem;line-height:1.6;margin:0 0 16px}
+  .dl-alt{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:15px;font-size:.85rem}
+  .dl-alt a{color:var(--mut)}
+  .dl-alt a:hover{color:var(--cyan)}
+  .hash{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:17px;padding-top:14px;border-top:1px solid var(--line-soft)}
+  .hash-label{font-size:.72rem;color:var(--dim);font-weight:600}
+  .hash code{flex:1 1 220px;min-width:0;background:none;border:0;padding:0;font-size:.76rem;color:var(--mut);word-break:break-all}
+  .copy{font:600 .76rem/1 var(--body);color:#cfe2f1;background:#0e1d2c;border:1px solid #29425c;border-radius:6px;padding:6px 10px;cursor:pointer;white-space:nowrap;transition:border-color .15s,color .15s}
+  .copy:hover{border-color:var(--cyan);color:#fff}
+  .ways{list-style:none;margin:0;padding:0}
+  .ways li{border-top:1px solid var(--line-soft);padding:18px 0}
+  .ways li:first-child{border-top:0;padding-top:0}
+  .ways li:last-child{padding-bottom:0}
+  .ways h3{font:600 1rem/1.3 var(--body);margin:0 0 6px;color:#dce8f3}
+  .ways p{margin:0;color:var(--mut);font-size:.93rem;line-height:1.62}
+  .ways b{color:#cad9e7}
+  .cmd{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-top:11px;background:#07101a;border:1px solid var(--line);border-radius:8px;padding:8px 8px 8px 12px}
+  .cmd code{background:none;border:0;padding:0;font-size:.8rem;color:#cdeaf7;white-space:nowrap;overflow-x:auto;min-width:0}
+  .firstrun{margin-top:30px;padding-top:26px;border-top:1px solid var(--line-soft)}
+  .firstrun h3{font:600 1.18rem/1.2 var(--display);letter-spacing:.01em;margin:0 0 12px}
+  .firstrun ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:9px}
+  .firstrun li{color:var(--mut);font-size:.93rem;line-height:1.62;padding-left:4px}
+  .firstrun li::marker{color:var(--cyan);font-weight:600}
+  .firstrun b{color:#cfdded;font-weight:600}
+
+  /* CLI */
+  .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .cli{width:100%;border-collapse:collapse;font-size:.92rem}
+  .cli th{text-align:left;font:600 .74rem/1 var(--body);color:var(--dim);padding:0 14px 9px 0;border-bottom:1px solid var(--line)}
+  .cli td{padding:10px 14px 10px 0;border-bottom:1px solid var(--line-soft);vertical-align:top;color:var(--mut);line-height:1.5}
+  .cli td:first-child{white-space:nowrap}
+  .cli td code{background:none;border:0;padding:0;color:#cdeaf7;font-size:.84rem}
+
+  /* Privacy + footer */
+  .privacy{padding:64px 0}
+  .privacy-box{border-left:2px solid var(--cyan);padding:6px 0 6px 24px;max-width:780px}
+  .privacy-box h2{font:600 clamp(1.6rem,2.4vw,2.05rem)/1.1 var(--display);letter-spacing:-.01em;margin:0 0 12px}
+  .privacy-box p{margin:0;color:var(--mut);line-height:1.68;font-size:.97rem}
+  .privacy-box p + p{margin-top:10px}
+  .foot{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between;align-items:center;padding-top:24px;padding-bottom:38px;border-top:1px solid var(--line-soft);color:var(--dim);font-size:.84rem}
+  .foot-links{display:flex;flex-wrap:wrap;gap:6px 18px}
+  .foot a{color:var(--mut)}
+  .foot a:hover{color:var(--cyan)}
+
+  @media (max-width:1040px){
+    .hero-grid{grid-template-columns:1fr;gap:38px}
+    .stage{max-width:700px}
+    .sheet{grid-template-columns:1fr;gap:28px}
+    .sheet-head{max-width:620px}
+  }
+  @media (max-width:760px){
+    .nav{display:none}
+    .top .btn{margin-left:auto}
+    .spec-row{grid-template-columns:1fr;gap:5px}
+    .coverage{grid-template-columns:1fr;gap:22px}
+    .cov-wide{padding-top:20px}
+    .hide-sm{display:none}
+    .hero{padding:40px 0 42px}
+    .sec{padding:54px 0}
+  }
+  @media (max-width:560px){
+    .wrap{padding:0 18px}
+    .win-side{display:none}
+    .win-body{grid-template-columns:1fr}
+    .win-main{padding:10px 10px 12px}
+    .kpis{grid-template-columns:1fr 1fr}
+    .provs{grid-template-columns:1fr 1fr}
+    .prov:nth-child(3){display:none}
+    .tray-search,.tray-clock{display:none}
+    .tray-tip{right:0;white-space:normal;max-width:230px}
+    .cta-row .btn{flex:1 1 100%}
+    .dl-main{padding:18px}
+    .cmd{flex-wrap:wrap}
+    .cmd code{white-space:pre-wrap;word-break:break-word;overflow:visible}
+    #mockChart{height:132px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .appwin{animation:none}
+    *{transition-duration:.001ms !important}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="#top" aria-label="TokenQuota home">
+      <img src="favicon.svg" width="28" height="28" alt="">
+      <span>TokenQuota</span>
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#features">Features</a>
+      <a href="#coverage">Coverage</a>
+      <a href="#download">Download</a>
+      <a href="#cli">CLI</a>
+    </nav>
+    <a class="btn btn-small btn-primary" href="download/TokenQuota.exe?v=9b39239be317" download>Download<span class="hide-sm">&nbsp;for Windows</span></a>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" id="top">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="kicker">Windows tray app · version 1.10.0</p>
+        <h1>Your AI spend, metered from the tray.</h1>
+        <p class="lede">TokenQuota counts tokens and cost across 20+ providers, local CLIs and desktop apps in one local SQLite database. The tray icon shows your worst quota or 30-day cost at a glance. A month-end forecast and Windows toast budget alerts keep spending on track.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="download/TokenQuota.exe?v=9b39239be317" download>
+            <svg viewBox="0 0 18 18" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.5v9M5.5 8.5 9 12l3.5-3.5M3 15.5h12"/></svg>
+            Download TokenQuota.exe
+          </a>
+          <a class="btn" href="#install-ps">Install with PowerShell</a>
+        </div>
+        <p class="meta-line">Windows 10 / 11 (x64) · 23.6 MB · Local data · No account</p>
+      </div>
+
+      <div class="stage">
+        <div class="appwin" role="group" aria-label="Illustration of the TokenQuota native window with sample data">
+          <div class="win-bar" aria-hidden="true">
+            <span class="win-title"><img src="favicon.svg" width="14" height="14" alt="">TokenQuota</span>
+            <span class="win-ctl"><i>—</i><i>□</i><i>×</i></span>
+          </div>
+          <div class="win-body">
+            <aside class="win-side" aria-hidden="true">
+              <div class="side-item active">Dashboard</div>
+              <div class="side-item">Providers</div>
+              <div class="side-item">Activity</div>
+              <div class="side-item">Settings</div>
+              <div class="side-foot"><span class="live-dot"></span>Scanning · 1m</div>
+            </aside>
+            <div class="win-main">
+              <div class="kpis" aria-hidden="true">
+                <div class="kpi"><div class="k">Today</div><div class="v">2.85M</div><div class="s">$8.62</div></div>
+                <div class="kpi"><div class="k">7 days</div><div class="v">18.1M</div><div class="s">$54.30</div></div>
+                <div class="kpi"><div class="k">30 days</div><div class="v">71.4M</div><div class="s">$214.80</div></div>
+                <div class="kpi"><div class="k">Worst quota</div><div class="v" id="kpiWorst">84%</div><div class="s" id="kpiWorstSub">OpenRouter</div></div>
+              </div>
+              <div class="chart-card">
+                <div class="chart-head">
+                  <span class="chart-title">Usage over time</span>
+                  <span class="range-pill" aria-hidden="true">7d</span>
+                  <div class="seg" role="group" aria-label="Chart type demo, sample data">
+                    <button type="button" data-mode="bar" aria-pressed="true" class="on">Bars</button>
+                    <button type="button" data-mode="line" aria-pressed="false">Lines</button>
+                    <button type="button" data-mode="area" aria-pressed="false">Area</button>
+                  </div>
+                </div>
+                <canvas id="mockChart" role="img" aria-label="Sample stacked usage chart for seven days with OpenAI, Anthropic and Gemini"></canvas>
+                <div class="chart-legend" aria-hidden="true">
+                  <span><i style="background:#3ad2ee"></i>OpenAI</span>
+                  <span><i style="background:#a78bfa"></i>Anthropic</span>
+                  <span><i style="background:#3ddc97"></i>Gemini</span>
+                </div>
+              </div>
+              <div class="provs" aria-hidden="true">
+                <div class="prov"><div class="donut" style="--pct:84;--col:#f6c453"><span>84%</span></div><div><b>OpenRouter</b><em>spend limit</em></div></div>
+                <div class="prov"><div class="donut" style="--pct:62;--col:#3ddc97"><span>62%</span></div><div><b>OpenAI</b><em>monthly budget</em></div></div>
+                <div class="prov"><div class="donut" style="--pct:41;--col:#3ddc97"><span>41%</span></div><div><b>Anthropic</b><em>custom limit</em></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tray">
+          <div class="tray-tip" id="trayTip" aria-hidden="true">Worst quota 84% — OpenRouter</div>
+          <div class="tray-left" aria-hidden="true">
+            <span class="win-btn"><svg viewBox="0 0 12 12" width="12" height="12"><rect x="1" y="1" width="4.4" height="4.4" rx=".6"/><rect x="6.6" y="1" width="4.4" height="4.4" rx=".6"/><rect x="1" y="6.6" width="4.4" height="4.4" rx=".6"/><rect x="6.6" y="6.6" width="4.4" height="4.4" rx=".6"/></svg></span>
+            <span class="tray-search"><svg viewBox="0 0 14 14" width="11" height="11" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9 9l3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Search</span>
+          </div>
+          <div class="tray-right">
+            <span class="tray-chev" aria-hidden="true">^</span>
+            <button type="button" class="tray-app" id="trayBtn" aria-label="Tray readout demo. Worst quota 84 percent for OpenRouter. Click to cycle states.">
+              <img src="favicon.svg" width="18" height="18" alt="">
+              <span class="tray-pct" id="trayPct">84%</span>
+            </button>
+            <span class="tray-clock" aria-hidden="true">19:42<span>12/23/2026</span></span>
+          </div>
+        </div>
+        <p class="stage-note">Illustration with sample data. Click the chart buttons or the tray icon to try them.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="features">
+    <div class="wrap sheet">
+      <div class="sheet-head">
+        <h2>One window, one tray icon, every provider.</h2>
+        <p>TokenQuota runs quietly in the Windows system tray. Open it when you want the numbers. Leave it running so nothing is missed.</p>
+      </div>
+      <div class="sheet-body">
+        <dl class="spec">
+          <div class="spec-row">
+            <dt><svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="7"/><path d="M9 9l3.6-3.6M9 2.6V4M2.6 9H4M14 9h1.4"/></svg>Tray readout</dt>
+            <dd>The icon shows your worst quota percentage, or 30-day cost when no quota is known, in green, amber or red. Left-click opens the native window. Right-click polls providers, toggles the proxy or turns on start with Windows.</dd>
+          </div>
+          <div class="spec-row">
+            <dt><svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="14" height="12" rx="2"/><path d="M2 7h14M6 3v12"/></svg>Native window</dt>
+            <dd>Dashboard, Providers, Activity and Settings live in one window. <kbd>Ctrl</kbd>+<kbd>1</kbd>–<kbd>4</kbd> switch views. <kbd>Ctrl</kbd>+<kbd>K</kbd> jumps to any provider, model or action. Charts switch between bars, lines and area, and click a KPI card to change the range. Hidden or paused windows stop refreshing, so a large history stays light.</dd>
+          </div>
+          <div class="spec-row">
+            <dt><svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h9.5M10 3.5 12.5 6 10 8.5M15 12H5.5M8 9.5 5.5 12 8 14.5"/></svg>Metering proxy</dt>
+            <dd>Point any OpenAI-compatible client at <code>http://127.0.0.1:8787/v1</code>. TokenQuota records the usage block the provider returns, streamed responses included. Use the <code>x-tokenquota-upstream</code> header to pick another provider per request.</dd>
+          </div>
+          <div class="spec-row">
+            <dt><svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.5h7l3 3v10H4z"/><path d="M11 2.5v3h3M6.5 9h5M6.5 12h5"/></svg>Local log scanners</dt>
+            <dd>Real usage already on disk is imported automatically: Claude Code, Codex / Muse, Gemini CLI, OpenCode, VS Code Copilot, Cursor, Cline / Roo Code, Aider, Freebuff and more. Add any JSONL folder under watch paths.</dd>
+          </div>
+          <div class="spec-row">
+            <dt><svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 13.5a3.5 3.5 0 0 1-.4-6.98A4.5 4.5 0 0 1 13.9 7a3.25 3.25 0 0 1-.4 6.5z"/><path d="M6.8 10.4l1.6 1.6 2.8-3"/></svg>Provider polling</dt>
+            <dd>Where a provider publishes quota, balance or cost, TokenQuota reads it directly: OpenAI, Anthropic, OpenRouter, DeepSeek, xAI, Together, Fireworks, Mistral, Azure OpenAI, Amazon Bedrock and Groq rate limits.</dd>
+          </div>
+          <div class="spec-row">
+            <dt><svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 14.5h13M4 11.5 7.5 8l3 2.5L14 5.5M11 5.5h3v3"/></svg>Month-end forecast</dt>
+            <dd>Projects this calendar month's spend from month-to-date spend plus the average day over the last 7 completed days times the days left. It shows the native and web dashboards and <code>--status</code>. Set an optional overall monthly budget in Settings to compare the forecast with it and see a safe daily amount for the rest of the month.</dd>
+          </div>
+          <div class="spec-row">
+            <dt><svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.5h7l3 3v10H4z"/><path d="M11 2.5v3h3M6.5 7.5h5M6.5 10h5M6.5 12.5h3"/></svg>Weekly and monthly reports</dt>
+            <dd>Open one period in a single view: spend, calls, tokens, last-period comparison, budget limits, spend anomalies, big jumps, day rows and project or model breakdowns. View the current week, the current calendar month, or any past calendar month. Download either report as CSV from the web dashboard or CLI; the native window adds month navigation and Copy CSV for monthly reports. Saved daily records stay frozen, and a missing completed day is calculated once.</dd>
+          </div>
+          <div class="spec-row">
+            <dt><svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5h9l-1.2-1.8V8a3.3 3.3 0 0 0-6.6 0v2.7z"/><path d="M7.5 14.5a1.5 1.5 0 0 0 3 0"/></svg>Budgets and alerts</dt>
+            <dd>Set a hard budget per provider in <code>limit_usd</code> or <code>limit_tokens</code>, even without a quota API. Alert thresholds fire Windows toast notifications at 50, 75, 90 and 95 percent. Set an optional overall monthly budget to see a safe daily amount and get Windows toast warnings at 50, 75 and 90 percent. A toast fires when actual monthly spend reaches the budget or the month-end forecast goes over it, and a reminder repeats each day while spend stays over budget. Export any range to CSV from the window or the CLI.</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="coverage">
+    <div class="wrap sheet">
+      <div class="sheet-head">
+        <h2>Counted out of the box.</h2>
+        <p>Quota and balance come from the provider where an API exists. Everything else is counted from local logs and the metering proxy.</p>
+      </div>
+      <div class="sheet-body coverage">
+        <div class="cov">
+          <h3><span class="dot dot-mint"></span>Provider API</h3>
+          <p>Quota, balance or cost read from the provider: OpenAI, Anthropic (Admin key and Claude Pro / Max subscription), OpenRouter, DeepSeek, xAI, Together, Fireworks, Mistral (admin), Azure OpenAI, Amazon Bedrock, Groq rate limits.</p>
+        </div>
+        <div class="cov">
+          <h3><span class="dot dot-cyan"></span>Proxy or logs</h3>
+          <p>Counted through the local proxy or imported logs: Google Gemini, Cohere, Perplexity, Ollama, LM Studio, llama.cpp, Cerebras, SambaNova, DeepInfra, Novita, Moonshot, Zhipu, DashScope, MiniMax, Hugging Face, and any OpenAI-compatible endpoint.</p>
+        </div>
+        <div class="cov cov-wide">
+          <h3><span class="dot dot-violet"></span>Local log scanners</h3>
+          <p>Claude Code, Codex / Muse, Gemini CLI, OpenCode, VS Code Copilot, Cursor, Continue, Cline / Roo Code, Aider, Freebuff, Jan, Junie, Cherry Studio, Auggie CLI, LM Studio, Kilo Code, Crush, Amp, Qwen Code, Goose, and any JSONL folder you add.</p>
+          <p class="fine">Where a provider has no public usage API, TokenQuota says so and counts locally. It never invents numbers.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="download">
+    <div class="wrap sheet">
+      <div class="sheet-head">
+        <h2>Download and install.</h2>
+        <p>Version 1.10.0 for Windows 10 and 11 (x64). The exe is not code-signed, so Windows SmartScreen may ask you to confirm before the first run.</p>
+      </div>
+      <div class="sheet-body">
+        <div class="dl-main">
+          <div class="dl-title-row"><h3>TokenQuota.exe</h3><span class="tag">23.6 MB</span></div>
+          <p>Portable tray app. Run it directly, or use one of the installers below to add shortcuts and start with Windows.</p>
+          <a class="btn btn-primary btn-wide" href="download/TokenQuota.exe?v=9b39239be317" download>
+            <svg viewBox="0 0 18 18" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.5v9M5.5 8.5 9 12l3.5-3.5M3 15.5h12"/></svg>
+            Download TokenQuota.exe
+          </a>
+          <div class="dl-alt">
+            <a href="download/TokenQuota-Setup.zip?v=29e46b641784" download>Setup bundle (.zip, 9.1 MB)</a>
+            <a href="download/TokenQuota-Setup.exe?v=e56579efd158" download>Single-file setup (.exe, 24.0 MB)</a>
+            <a href="download/install.ps1" download>install.ps1 (runs beside the exe)</a>
+            <a href="download/setup.ps1" download>setup.ps1</a>
+            <a href="download/config.example.toml">config.example.toml</a>
+            <a href="download/README.md">README.md</a>
+            <a href="download/SHA256SUMS.txt">SHA256SUMS.txt</a>
+          </div>
+          <div class="hash">
+            <span class="hash-label">SHA-256</span>
+            <code id="sha">9b39239be317fce5a08591ac47ec127bffe265410994c7966eef46e5451c3249</code>
+            <button class="copy" type="button" data-copy="9b39239be317fce5a08591ac47ec127bffe265410994c7966eef46e5451c3249">Copy</button>
+          </div>
+        </div>
+
+        <div class="dl-steps" id="install-ps">
+          <ol class="ways">
+            <li>
+              <h3>Run the exe</h3>
+              <p>Download <code>TokenQuota.exe</code> and open it. It docks to the tray and opens nothing else. If SmartScreen appears, pick <b>More info</b>, then <b>Run anyway</b>.</p>
+            </li>
+            <li>
+              <h3>Install with one PowerShell line</h3>
+              <p>Downloads the exe, verifies its SHA-256, installs to <code>%LOCALAPPDATA%\TokenQuota</code>, creates Desktop and Start menu shortcuts, and turns on start with Windows.</p>
+              <div class="cmd">
+                <code>irm https://daniel-dev-lab.github.io/TokenQuota-mirror/setup.ps1 | iex</code>
+                <button class="copy" type="button" data-copy="irm https://daniel-dev-lab.github.io/TokenQuota-mirror/setup.ps1 | iex">Copy</button>
+              </div>
+              <p class="detail">If the primary host is unavailable, run the fallback command: <code>irm https://tokenquota.freebuff.site/setup.ps1 | iex</code></p>
+            </li>
+            <li>
+              <h3>Or use the zip bundle</h3>
+              <p>Extract <code>TokenQuota-Setup.zip</code>, then run <code>powershell -ExecutionPolicy Bypass -File .\install.ps1</code> in PowerShell in that folder. Add <code>-Silent</code> for unattended runs, <code>-Test</code> to check without changes, or <code>-Uninstall</code> to remove the app later.</p>
+            </li>
+          </ol>
+        </div>
+
+        <div class="firstrun">
+          <h3>First run</h3>
+          <ol>
+            <li><b>Start TokenQuota.</b> It creates <code>%APPDATA%\TokenQuota\config.toml</code> and scans local logs every minute.</li>
+            <li><b>Click the tray icon.</b> The native window shows totals, provider cards, top models and recent events.</li>
+            <li><b>Add provider keys.</b> Set environment variables such as <code>OPENAI_API_KEY</code> or <code>OPENROUTER_API_KEY</code>, then press <b>Poll providers</b>. Prefer environment variables; keys saved in Settings are protected with Windows DPAPI.</li>
+            <li><b>Set a monthly budget.</b> Open <b>Settings</b> and enter <b>Overall monthly budget USD</b>. The forecast shows how it compares and gives a safe daily amount. Windows toast warnings fire at 50, 75 and 90 percent, an alert fires when spend or the forecast crosses the budget, and a reminder repeats each day while spend stays over budget.</li>
+            <li><b>Count the rest with the proxy.</b> Turn on the metering proxy from the tray menu, then point clients at <code>http://127.0.0.1:8787/v1</code>.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="cli">
+    <div class="wrap sheet">
+      <div class="sheet-head">
+        <h2>Scriptable from the command line.</h2>
+        <p>Run <code>TokenQuota.exe</code> with no flags for the tray app. Flags attach to the console when you run them from a terminal.</p>
+      </div>
+      <div class="sheet-body scroll">
+        <table class="cli">
+          <thead><tr><th scope="col">Flag</th><th scope="col">What it does</th></tr></thead>
+          <tbody>
+            <tr><td><code>--scan [--json]</code></td><td>Import new local-log events now.</td></tr>
+            <tr><td><code>--poll [--provider ID]</code></td><td>Poll provider APIs now.</td></tr>
+            <tr><td><code>--status</code></td><td>Print totals, the month-end forecast and provider snapshots as JSON.</td></tr>
+            <tr><td><code>--once</code></td><td>Scan, poll and print status JSON, then exit.</td></tr>
+            <tr><td><code>--doctor [--json]</code></td><td>Show every local token source: found, imported events and tokens.</td></tr>
+            <tr><td><code>--weekly-report [--csv]</code></td><td>Show the current week's report, or download it as CSV.</td></tr>
+            <tr><td><code>--monthly-report [--month YYYY-MM] [--csv]</code></td><td>Show the current or a past month's report, or download it as CSV.</td></tr>
+            <tr><td><code>--export [file.csv]</code></td><td>Export usage to CSV for 24h, 7d, 30d or all.</td></tr>
+            <tr><td><code>--dashboard</code></td><td>Serve the web dashboard only at <code>http://127.0.0.1:7432/</code>.</td></tr>
+            <tr><td><code>--proxy</code></td><td>Run the metering proxy only at <code>http://127.0.0.1:8787/v1</code>.</td></tr>
+            <tr><td><code>--open</code></td><td>Show the running app's native window, or start it.</td></tr>
+            <tr><td><code>--autostart on|off|status</code></td><td>Manage the Windows autostart entry through <code>install.ps1</code>.</td></tr>
+            <tr><td><code>--init</code></td><td>Write the default config and print its paths.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="privacy">
+    <div class="wrap">
+      <div class="privacy-box">
+        <h2>Local by design.</h2>
+        <p>Your data stays in <code>%APPDATA%\TokenQuota</code> on this PC. The dashboard and the metering proxy listen on <code>127.0.0.1</code> only. API keys live in your config or environment variables. TokenQuota reads credentials saved by Freebuff, Claude Code or OpenCode only when you turn on Read local tool credentials for that enabled provider and supply no token of your own; this is off by default and disabled providers never read them. Keys you save in Settings are protected with Windows DPAPI, and the window shows only the last four characters.</p>
+        <p>Scanners read token counts and model names, not your conversation content. Nothing leaves your machine except the provider API calls you configure.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>TokenQuota 1.10.0 · Built with Rust · MIT license · Released 2026-12-31</span>
+    <span class="foot-links">
+      <a href="download/TokenQuota.exe?v=9b39239be317" download>TokenQuota.exe</a>
+      <a href="download/TokenQuota-Setup.zip?v=29e46b641784" download>Setup bundle</a>
+      <a href="download/README.md">README</a>
+      <a href="download/SHA256SUMS.txt">Checksums</a>
+      <a href="release.json">release.json</a>
+      <a href="#top">Back to top</a>
+    </span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* Copy buttons */
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return legacyCopy(text); });
+    }
+    return Promise.resolve(legacyCopy(text));
+  }
+  function legacyCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-1000px";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("[data-copy]"), function (btn) {
+    var label = btn.textContent;
+    btn.addEventListener("click", function () {
+      copyText(btn.getAttribute("data-copy")).then(function (ok) {
+        if (ok) {
+          btn.textContent = "Copied";
+        } else {
+          var code = btn.previousElementSibling;
+          if (code && window.getSelection && document.createRange) {
+            var range = document.createRange();
+            range.selectNodeContents(code);
+            var sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+          }
+          btn.textContent = "Press Ctrl+C";
+        }
+        window.clearTimeout(btn._timer);
+        btn._timer = window.setTimeout(function () { btn.textContent = label; }, 2200);
+      });
+    });
+  });
+
+  /* Chart demo */
+  var canvas = document.getElementById("mockChart");
+  if (canvas && canvas.getContext) {
+    var ctx = canvas.getContext("2d");
+    var DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    var SERIES = [
+      { name: "OpenAI", color: "#3ad2ee", v: [1.10, 1.30, 1.00, 1.55, 1.40, 0.85, 1.25] },
+      { name: "Anthropic", color: "#a78bfa", v: [0.70, 0.90, 1.10, 1.00, 1.35, 0.75, 1.15] },
+      { name: "Gemini", color: "#3ddc97", v: [0.30, 0.35, 0.40, 0.42, 0.50, 0.28, 0.45] }
+    ];
+    var mode = "bar";
+    var progress = 0;
+    var frame = 0;
+
+    function sizeCanvas() {
+      var dpr = window.devicePixelRatio || 1;
+      var w = canvas.clientWidth || 460;
+      var h = canvas.clientHeight || 146;
+      var pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+      if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { w: w, h: h };
+    }
+
+    function draw(p) {
+      var dim = sizeCanvas();
+      var w = dim.w, h = dim.h;
+      ctx.clearRect(0, 0, w, h);
+      var L = 28, R = 6, T = 8, B = 18;
+      var iw = w - L - R, ih = h - T - B;
+      var yMax = 4;
+      ctx.font = '10px "Segoe UI", sans-serif';
+      ctx.textBaseline = "middle";
+      ctx.lineWidth = 1;
+      for (var g = 0; g <= 4; g++) {
+        var gy = Math.round(T + ih - (ih * g / 4)) + 0.5;
+        ctx.strokeStyle = g === 0 ? "#263c53" : "#182a3c";
+        ctx.beginPath(); ctx.moveTo(L, gy); ctx.lineTo(w - R, gy); ctx.stroke();
+        ctx.fillStyle = "#7890a7";
+        ctx.textAlign = "right";
+        ctx.fillText(g === 0 ? "0" : g + "M", L - 6, gy);
+      }
+      var n = DAYS.length, slot = iw / n;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      for (var d = 0; d < n; d++) {
+        ctx.fillStyle = "#7890a7";
+        ctx.fillText(DAYS[d], L + slot * d + slot / 2, h - 4);
+      }
+      function Y(val) { return T + ih - (ih * val / yMax); }
+      function X(i) { return L + slot * i + slot / 2; }
+
+      if (mode === "bar") {
+        var bw = Math.min(26, slot * 0.46);
+        for (var i = 0; i < n; i++) {
+          var base = 0;
+          var bx = L + slot * i + (slot - bw) / 2;
+          for (var si = 0; si < SERIES.length; si++) {
+            var s = SERIES[si];
+            var val = s.v[i] * p;
+            var y0 = Y(base), y1 = Y(base + val);
+            if (y1 < y0) {
+              ctx.fillStyle = s.color;
+              ctx.fillRect(bx, y1, bw, y0 - y1);
+            }
+            base += val;
+          }
+        }
+      } else {
+        var lower = new Array(n).fill(0);
+        for (var k = 0; k < SERIES.length; k++) {
+          var ser = SERIES[k];
+          var upper = new Array(n);
+          for (var j = 0; j < n; j++) upper[j] = lower[j] + ser.v[j] * p;
+          if (mode === "area") {
+            ctx.beginPath();
+            for (var a = 0; a < n; a++) { if (a === 0) ctx.moveTo(X(a), Y(upper[a])); else ctx.lineTo(X(a), Y(upper[a])); }
+            for (var b = n - 1; b >= 0; b--) ctx.lineTo(X(b), Y(lower[b]));
+            ctx.closePath();
+            ctx.globalAlpha = 0.2;
+            ctx.fillStyle = ser.color;
+            ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+          ctx.beginPath();
+          for (var c = 0; c < n; c++) { if (c === 0) ctx.moveTo(X(c), Y(upper[c])); else ctx.lineTo(X(c), Y(upper[c])); }
+          ctx.strokeStyle = ser.color;
+          ctx.lineWidth = 2;
+          ctx.lineJoin = "round";
+          ctx.lineCap = "round";
+          ctx.stroke();
+          if (mode === "line") {
+            ctx.fillStyle = ser.color;
+            for (var q = 0; q < n; q++) { ctx.beginPath(); ctx.arc(X(q), Y(upper[q]), 2, 0, Math.PI * 2); ctx.fill(); }
+          }
+          lower = upper;
+        }
+        ctx.beginPath();
+        for (var t = 0; t < n; t++) {
+          var totalV = 0;
+          for (var m = 0; m < SERIES.length; m++) totalV += SERIES[m].v[t];
+          if (t === 0) ctx.moveTo(X(t), Y(totalV * p)); else ctx.lineTo(X(t), Y(totalV * p));
+        }
+        ctx.strokeStyle = "rgba(231,239,247,.4)";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    function animateTo(target, ms) {
+      window.cancelAnimationFrame(frame);
+      if (reduce) { progress = target; draw(progress); return; }
+      var from = progress;
+      var start = performance.now();
+      function step(now) {
+        var t = Math.min(1, (now - start) / ms);
+        var e = 1 - Math.pow(1 - t, 3);
+        progress = from + (target - from) * e;
+        draw(progress);
+        if (t < 1) frame = window.requestAnimationFrame(step);
+      }
+      frame = window.requestAnimationFrame(step);
+    }
+
+    Array.prototype.forEach.call(document.querySelectorAll(".seg [data-mode]"), function (btn) {
+      btn.addEventListener("click", function () {
+        mode = btn.getAttribute("data-mode");
+        Array.prototype.forEach.call(document.querySelectorAll(".seg [data-mode]"), function (b) {
+          var on = b === btn;
+          b.classList.toggle("on", on);
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        progress = 1;
+        draw(1);
+      });
+    });
+
+    var resizeTimer = 0;
+    window.addEventListener("resize", function () {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(function () { if (progress > 0) draw(progress); }, 80);
+    });
+
+    if (reduce) {
+      progress = 1;
+      draw(1);
+    } else {
+      progress = 0;
+      draw(0);
+      window.setTimeout(function () { animateTo(1, 620); }, 220);
+    }
+  }
+
+  /* Tray readout demo */
+  var trayBtn = document.getElementById("trayBtn");
+  var trayPct = document.getElementById("trayPct");
+  var trayTip = document.getElementById("trayTip");
+  var kpiWorst = document.getElementById("kpiWorst");
+  var kpiWorstSub = document.getElementById("kpiWorstSub");
+  if (trayBtn && trayPct && trayTip && kpiWorst && kpiWorstSub) {
+    var STATES = [
+      { pct: 62, color: "#3ddc97", prov: "OpenAI", tip: "Worst quota 62% — OpenAI" },
+      { pct: 84, color: "#f6c453", prov: "OpenRouter", tip: "Worst quota 84% — OpenRouter" },
+      { pct: 96, color: "#f87171", prov: "Anthropic", tip: "Worst quota 96% — Anthropic" }
+    ];
+    var idx = 1;
+    var paused = false;
+    function showState(i) {
+      idx = (i + STATES.length) % STATES.length;
+      var s = STATES[idx];
+      trayBtn.style.setProperty("--ring", s.color);
+      trayPct.textContent = s.pct + "%";
+      trayTip.textContent = s.tip;
+      trayBtn.setAttribute("aria-label", "Tray readout demo. " + s.tip + ". Click to cycle states.");
+      kpiWorst.textContent = s.pct + "%";
+      kpiWorst.style.color = s.color;
+      kpiWorstSub.textContent = s.prov;
+    }
+    showState(1);
+    trayBtn.addEventListener("click", function () { showState(idx + 1); });
+    trayBtn.addEventListener("pointerenter", function () { paused = true; });
+    trayBtn.addEventListener("pointerleave", function () { paused = false; });
+    trayBtn.addEventListener("focus", function () { paused = true; });
+    trayBtn.addEventListener("blur", function () { paused = false; });
+    if (!reduce) {
+      window.setInterval(function () {
+        if (!paused && !document.hidden) showState(idx + 1);
+      }, 4600);
+    }
+  }
+})();
+</script>
+</body>
+</html>

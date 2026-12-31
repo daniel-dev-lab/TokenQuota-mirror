@@ -37,7 +37,7 @@ update_check = true            # look for a newer release at start + every 6 h (
 # monthly_cycle_start_day = 1   # day of month (1-31) when the monthly budget cycle starts; day 1 is the calendar month. Days past a short month clamp to its last day (day 31 starts on Feb 28/29). Drives budgets, forecast, alerts, calendar, next-month, cash flow, monthly history, project budgets and the proxy monthly cap.
 # daily_budget_usd = 10.0      # optional overall daily budget (USD): warns at 50/75/90%, alerts at 100% and reminds every 24h while at/over; sets the calendar daily target and adds a proxy daily cap. Spend uses the [billing] basis and excludes monthly plan fees.
 # weekly_budget_usd = 60.0     # optional overall weekly budget (USD, Monday-start week in time_zone): same alerts, replaces the weekly share of the monthly budget in week compare, flags weeks over budget in the calendar and adds a proxy weekly cap. Spend uses the [billing] basis and excludes monthly plan fees.
-# update_url = "https://daniel-dev-lab.github.io/TokenQuota-mirror/release.json"  # release feed override (mirror-first by default, then the Freebuff fallback hosts); use https:// for remote hosts (http:// is accepted for loopback only, with a --check-config warning)
+# update_url = "https://raw.githack.com/daniel-dev-lab/TokenQuota-mirror/main/release.json"  # release feed override (mirror-first by default, then the Freebuff fallback hosts); use https:// for remote hosts (http:// is accepted for loopback only, with a --check-config warning)
 # Optional signed price-list feed (new models get prices without a full release).
 # TokenQuota checks the Ed25519 signature against the official key built into
 # the exe before showing a preview or applying; it never fetches this URL

@@ -1,7 +1,7 @@
 <#
   TokenQuota 1.10.0 web installer for Windows.
   Run it from PowerShell:
-      irm https://daniel-dev-lab.github.io/TokenQuota-mirror/setup.ps1 | iex
+      irm https://raw.githack.com/daniel-dev-lab/TokenQuota-mirror/main/setup.ps1 | iex
   It downloads TokenQuota.exe and install.ps1, checks the exe's SHA-256, then
   runs install.ps1. That copies the app to %LOCALAPPDATA%\TokenQuota, creates
   Desktop and Start menu shortcuts and turns on "start with Windows".
@@ -12,7 +12,7 @@
   run the installed copy at %LOCALAPPDATA%\TokenQuota\install.ps1 -Uninstall.
 #>
 param(
-  [string]$BaseUrl = 'https://daniel-dev-lab.github.io/TokenQuota-mirror',
+  [string]$BaseUrl = 'https://raw.githack.com/daniel-dev-lab/TokenQuota-mirror/main',
   [string]$FallbackBaseUrl = 'https://tokenquota.freebuff.site'
 )
 
@@ -20,7 +20,7 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
 
-$expected = '9b39239be317fce5a08591ac47ec127bffe265410994c7966eef46e5451c3249'
+$expected = '63386963d2f56d3551f8ef1864cc1a89dbb4369cc632a0acac5996f1bcc4b867'
 $hosts = @()
 foreach ($candidate in @($BaseUrl, $FallbackBaseUrl)) {
   $clean = "$candidate".Trim().TrimEnd('/')

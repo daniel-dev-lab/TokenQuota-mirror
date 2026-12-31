@@ -20,7 +20,7 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
 
-$expected = 'c5293284726c6760b63e7239c65f9045cd3c2dd52e68399e79e55f169a1361e0'
+$expected = '3b1f5fd7e3e5155edec1e1f0f0388abf5688c6a648e28728b0a8298e2c04f5bf'
 $hosts = @()
 foreach ($candidate in @($BaseUrl, $FallbackBaseUrl)) {
   $clean = "$candidate".Trim().TrimEnd('/')

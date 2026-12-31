@@ -5,21 +5,21 @@
   "platform": "windows-x64",
   "files": {
     "exe": {
-      "url": "download/TokenQuota.exe?v=3b1f5fd7e3e5",
-      "bytes": 24804864,
-      "megabytes": "23.7",
-      "sha256": "3b1f5fd7e3e5155edec1e1f0f0388abf5688c6a648e28728b0a8298e2c04f5bf"
+      "url": "download/TokenQuota.exe?v=a09df5c4fa31",
+      "bytes": 24793600,
+      "megabytes": "23.6",
+      "sha256": "a09df5c4fa31ef2e1cf9427bc24801b519745a8ac247ee58c57c3532532b4390"
     },
     "zip": {
-      "url": "download/TokenQuota-Setup.zip?v=79161552d2bb",
-      "bytes": 9505342,
+      "url": "download/TokenQuota-Setup.zip?v=2b0c9c0c6f6e",
+      "bytes": 9523614,
       "megabytes": "9.1",
-      "sha256": "79161552d2bbe929077b50b83b93bf8e1b578dd49d0323838b783a1a9a469e6d"
+      "sha256": "2b0c9c0c6f6efe8d50c31f90e17af9ac166e9c54fc2a3ff5752ae5de0bdcc7ea"
     },
     "setup_ps1": {
       "url": "download/setup.ps1",
       "bytes": 3950,
-      "sha256": "76ee8645f91d3a253ff98b0691f224a884eec0925337954426ebb945fc4ad400"
+      "sha256": "fb36214658f4dbcbac585777b35e8ac5de3314d8c708c278a215d8dcacabcb13"
     },
     "install_ps1": {
       "url": "download/install.ps1",
@@ -27,10 +27,10 @@
       "sha256": "e7b3b1b6b454cf32dd6a5ab2909d15f306d9430143968c8f638f0fd2f1d316a9"
     },
     "setup_exe": {
-      "url": "download/TokenQuota-Setup.exe?v=90ab0948fdc3",
-      "bytes": 25213509,
+      "url": "download/TokenQuota-Setup.exe?v=23594ea295d5",
+      "bytes": 25204805,
       "megabytes": "24.0",
-      "sha256": "90ab0948fdc3525502f26003c6ed4a68482d5d312d56ece370131bc3aef9b3b7"
+      "sha256": "23594ea295d53331de7e85580c281ec12839e6b6b6ecc91865bc3d43a9ff9a26"
     }
   },
   "checksums": "download/SHA256SUMS.txt",

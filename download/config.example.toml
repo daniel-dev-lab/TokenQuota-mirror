@@ -16,13 +16,18 @@ proxy_upstream = "openai"      # provider id the metering proxy forwards to
 # proxy_max_request_usd = 0.50 # optional estimated single-request cost limit checked before forwarding
 # proxy_kill_switch = false    # latching stop switch: block every proxy request with HTTP 429 until released (tray menu or Settings)
 # time_zone = "UTC"              # reporting time zone for today, day/week/month boundaries, calendar, weekly compare, monthly budget cycle start/reset, weekly budget, safe daily and alerts: "UTC" | "local" (OS zone with DST) | fixed offset like "+02:00" or "-05:30". Raw event timestamps stay in UTC.
-# alert_webhook_url = "https://hooks.slack.com/services/..."  # optional alert webhook (JSON POST, Slack/Discord fields included)
+# alert_webhook_url = "https://hooks.slack.com/services/..."  # optional alert webhook (JSON POST, Slack/Discord fields included) for budget, quota, spend anomaly and big jump alerts
 poll_interval_secs = 300       # provider API polling interval
 scan_interval_secs = 60        # local log scanning interval
 # retention_days = 0           # 0 keeps all history; 1..3650 prunes rows older than this many days after each scan
 # auto_backup = true           # verified daily backups while the tray app, --dashboard, --proxy or --gui runs; manual --backup still works when false
 # auto_backup_keep = 7         # newest daily snapshots to keep (1..60); manual and other backups are not pruned
 alert_thresholds = [50.0, 75.0, 90.0, 95.0]  # quota/budget alert thresholds (%) -> Windows toast notifications
+# Background spend alerts also toast and post to the webhook when today's (or yesterday's) spend is an anomaly
+# (day total >= $1.00 and 2x usual; project/model >= $5.00 and 2x usual) or a big jump (>= $5.00 and 50% day over day)
+# on the configured spend basis. Headless proxy and native-only GUI modes check every 5 seconds. Each key alerts once,
+# repeats are held for a 1-hour cooldown and then only re-alert on a higher severity or a rise of at least $1.00 and 10%.
+# Same-kind findings from one check are grouped into one toast and webhook. Today's totals stop at the current time.
 open_browser_on_start = false  # show the native window on start (otherwise it lives in the tray)
 default_chart = "bar"        # native window initial chart: bar | line | area
 # accent = "cyan"              # cyan | emerald | violet | amber | rose
@@ -32,7 +37,7 @@ update_check = true            # look for a newer release at start + every 6 h (
 # monthly_cycle_start_day = 1   # day of month (1-31) when the monthly budget cycle starts; day 1 is the calendar month. Days past a short month clamp to its last day (day 31 starts on Feb 28/29). Drives budgets, forecast, alerts, calendar, next-month, cash flow, monthly history, project budgets and the proxy monthly cap.
 # daily_budget_usd = 10.0      # optional overall daily budget (USD): warns at 50/75/90%, alerts at 100% and reminds every 24h while at/over; sets the calendar daily target and adds a proxy daily cap. Spend uses the [billing] basis and excludes monthly plan fees.
 # weekly_budget_usd = 60.0     # optional overall weekly budget (USD, Monday-start week in time_zone): same alerts, replaces the weekly share of the monthly budget in week compare, flags weeks over budget in the calendar and adds a proxy weekly cap. Spend uses the [billing] basis and excludes monthly plan fees.
-# update_url = "https://tokenquota-va28jw.freebuff.site/release.json"  # release feed override; use https:// for remote hosts (http:// is accepted for loopback only, with a --check-config warning)
+# update_url = "https://raw.githubusercontent.com/daniel-dev-lab/TokenQuota-mirror/main/release.json"  # release feed override (mirror-first by default, then the Freebuff fallback hosts); use https:// for remote hosts (http:// is accepted for loopback only, with a --check-config warning)
 # Optional signed price-list feed (new models get prices without a full release).
 # TokenQuota checks the Ed25519 signature against the official key built into
 # the exe before showing a preview or applying; it never fetches this URL

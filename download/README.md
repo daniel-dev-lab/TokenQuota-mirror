@@ -94,25 +94,34 @@ provider API calls you configure.
 
 ## Quick start
 
-**Download:** <https://tokenquota-va28jw.freebuff.site> — Windows 10/11 (x64).
-Direct exe: <https://tokenquota-va28jw.freebuff.site/download/TokenQuota.exe>.
+**Download:** <https://github.com/daniel-dev-lab/TokenQuota-mirror> (public
+release mirror repository; files are served from
+`https://raw.githubusercontent.com/daniel-dev-lab/TokenQuota-mirror/main`) —
+Windows 10/11 (x64).
+Direct exe: <https://raw.githubusercontent.com/daniel-dev-lab/TokenQuota-mirror/main/download/TokenQuota.exe>.
 Setup bundle (exe, `install.ps1`, config example and README):
-<https://tokenquota-va28jw.freebuff.site/download/TokenQuota-Setup.zip>.
+<https://raw.githubusercontent.com/daniel-dev-lab/TokenQuota-mirror/main/download/TokenQuota-Setup.zip>.
 
 Install from PowerShell (downloads the exe, checks its SHA-256, installs to
 `%LOCALAPPDATA%\TokenQuota`, creates shortcuts and turns on autostart):
 
 ```powershell
-irm https://tokenquota-va28jw.freebuff.site/setup.ps1 | iex
+irm https://raw.githubusercontent.com/daniel-dev-lab/TokenQuota-mirror/main/download/setup.ps1 | iex
 ```
 
-Fallback download host: <https://tokenquota.freebuff.site>. It serves the same
-production files on the site's second hostname. If the primary host does not
-respond, run the same PowerShell line with the fallback host; `setup.ps1` tries
-the primary host and then the fallback host for the exe and installer downloads.
-The fallback hostname is part of the same Freebuff Sites project, so it covers
-hostname-level failures but not the Sites request allowance. When Sites pauses
-the site (HTTP 429), wait for the reset date shown in Sites.
+If the mirror host itself is unreachable, use the same command with the
+fallback host:
+
+```powershell
+irm https://tokenquota.freebuff.site/download/setup.ps1 | iex
+```
+
+Fallback hosts: <https://tokenquota-va28jw.freebuff.site> and
+<https://tokenquota.freebuff.site>. They serve the same release files on
+Freebuff Sites. Once `setup.ps1` is running it tries the independent mirror
+first, then the fallback host for the exe and installer downloads. A Freebuff
+Sites request allowance block (HTTP 429) does not stop downloads or updates
+because the mirror is a separate host.
 
 1. Run `TokenQuota.exe` — it docks to the tray and opens nothing else.
    First run creates `%APPDATA%\TokenQuota\config.toml` with defaults.
@@ -286,6 +295,23 @@ spend for the month reaches the budget, or when the month-end forecast goes
 above it. Forecast alerts re-arm if the forecast drops back under the budget;
 both alerts fire at most once per crossing per calendar month.
 
+Background alerts also catch runaway usage before a budget limit. During
+background scans, manual scans/polls, settings saves and dashboard refreshes,
+and every few seconds in headless proxy and native-only GUI modes, TokenQuota
+checks yesterday and today (up to the current time) for spend
+anomalies (day total, named project and named model, using the existing
+anomaly rules) and big jumps (day over day, at least $5.00 and 50%) on the
+configured spend basis. Each new finding sends a Windows toast (tray balloon
+fallback) and the optional `general.alert_webhook_url` JSON POST with `kind`
+`spend_anomaly` or `big_jump` and the existing alert message as the body;
+same-kind findings from one check are grouped into one toast and webhook. Each
+anomaly or jump alerts once; repeats are suppressed for a one-hour cooldown and
+after that only alert again when severity rises (elevated to spike) or spend
+grows by at least $1.00 and 10%. Alert state is kept in the
+`spend_anomaly_alerts` DB meta row for 7 days and shown by `--status`,
+`/api/status`, `--budget-alerts` and `/api/budget-alerts`. The first recorded
+day is never treated as a big jump.
+
 ## Local sources counted automatically
 
 | Source | Where | Notes |
@@ -373,11 +399,14 @@ Env overrides: `TOKENQUOTA_HOME` (data dir), `TOKENQUOTA_CONFIG` (config file).
 
 ## Updates
 
-TokenQuota checks the published release feed
-(`https://tokenquota-va28jw.freebuff.site/release.json`) for a newer version.
-The same release files are served by the fallback download host
-`https://tokenquota.freebuff.site`; set `general.update_url` to its
-`release.json` to use that host instead.
+TokenQuota checks the published release feed on the independent mirror
+(`https://raw.githubusercontent.com/daniel-dev-lab/TokenQuota-mirror/main/release.json`) for a newer version.
+If the mirror fails or returns HTTP 429, it tries the Freebuff Sites feeds
+`https://tokenquota-va28jw.freebuff.site/release.json` and
+`https://tokenquota.freebuff.site/release.json` automatically. Exe downloads
+try the same mirror-first host list. Existing configs that still hold an old
+Freebuff default feed URL migrate to the mirror-first list. Set
+`general.update_url` to override the feed with one custom URL.
 
 - **Automatic check**: shortly after start and every 6 hours while
   `general.update_check = true` (the default). Turn it off in config or with
@@ -396,11 +425,12 @@ The same release files are served by the fallback download host
   `TokenQuota.exe --update --yes` downloads, verifies and replaces the exe
   (quit the tray app first, then start it again). Add `--restart` to start the
   new version automatically.
-- **No credentials**: update traffic is plain GET requests to the release site
-  only. No API keys, tokens, cookies, `Authorization` headers or machine IDs
-  are sent. The exe URL and any redirect must use HTTPS and stay on the same
-  site as `release.json`; plain HTTP is accepted only for loopback addresses
-  (local testing). `general.update_url` overrides the feed URL.
+- **No credentials**: update traffic is plain GET requests to the release
+  mirror and fallback hosts only. No API keys, tokens, cookies, `Authorization`
+  headers or machine IDs are sent. The exe URL and any redirect must use HTTPS
+  and stay on the feed site or a declared mirror/fallback host; plain HTTP is
+  accepted only for loopback addresses (local testing). `general.update_url`
+  overrides the feed URL.
 
 ## Privacy & safety
 

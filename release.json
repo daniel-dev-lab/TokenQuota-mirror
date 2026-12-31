@@ -11,10 +11,10 @@
       "sha256": "c5293284726c6760b63e7239c65f9045cd3c2dd52e68399e79e55f169a1361e0"
     },
     "zip": {
-      "url": "download/TokenQuota-Setup.zip?v=ffe4bcedc8e8",
-      "bytes": 9523180,
+      "url": "download/TokenQuota-Setup.zip?v=92cf51c45053",
+      "bytes": 9523501,
       "megabytes": "9.1",
-      "sha256": "ffe4bcedc8e8975ad1ba6a43c24a8bb75ed5609dd83d2d16da9a787e9f0511cc"
+      "sha256": "92cf51c4505378d7ff37cdb8964fb79c70bd1424694fa2d1eb6d1a0055dab54c"
     },
     "setup_ps1": {
       "url": "download/setup.ps1",
@@ -27,10 +27,10 @@
       "sha256": "e7b3b1b6b454cf32dd6a5ab2909d15f306d9430143968c8f638f0fd2f1d316a9"
     },
     "setup_exe": {
-      "url": "download/TokenQuota-Setup.exe?v=3429d9f3a410",
-      "bytes": 25203269,
+      "url": "download/TokenQuota-Setup.exe?v=8d2b33fed853",
+      "bytes": 25204293,
       "megabytes": "24.0",
-      "sha256": "3429d9f3a410076e56e3f8193c6b1e1269c713e10c63c80e29103f2bf7228473"
+      "sha256": "8d2b33fed853a32c7ba8143d86884076383afd35c678a2b0675aa4373aab5016"
     }
   },
   "checksums": "download/SHA256SUMS.txt",

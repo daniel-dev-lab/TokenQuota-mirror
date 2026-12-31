@@ -491,60 +491,76 @@ It runs the release preflight, the tests, bumps the patch version from
 `Cargo.toml` (the one version source), builds `dist\TokenQuota.exe`, smoke-tests
 that exe with a temporary `TOKENQUOTA_HOME`, builds `dist\TokenQuota-Setup.exe`,
 and rebuilds `site\public` (page, zip, installers, checksums and `release.json`).
-If a step fails before the pending release is saved, it restores `Cargo.toml`,
-`Cargo.lock`, `install.ps1`, `dist\` and `site\public\`. It then saves the
-pending release and rollback bundle under `releases\pending\`, prints the
-Freebuff Sites deploy request for preview, and exits with code 2. A script
-cannot call Freebuff Sites; in a Freebuff chat, the agent runs the two deploys.
+It then publishes `site\public` byte-exact to the independent release mirror
+configured by `production.mirrorPublish` in `site\site.json` (a git remote and
+branch). The publish writes `.gitattributes` with `* -text` so Git does not
+change line endings, and removes mirror files that are not part of the new
+build. If a step fails before the pending release is saved, it restores
+`Cargo.toml`, `Cargo.lock`, `install.ps1`, `dist\` and `site\public\`. This
+restore does not revert a mirror publish that already succeeded; restore the
+previous mirror files there when needed. After the mirror publish, it saves the
+pending release and rollback bundle under
+`releases\pending\` at the `mirror` stage, prints the mirror check step, and
+exits with code 2. No preview deploy is requested yet.
 
-After the preview deploy, continue:
+Next, verify the published mirror:
 
 ```powershell
 node release.mjs --resume
 ```
 
-`--resume` downloads the live preview files and compares the live
-`release.json` version and every file's size and SHA-256 with the build; the page
-is checked for the release markers. On success it prints the production deploy
-request. After the production deploy, `--resume` again checks production and
-records the release as the last good release. The last good release changes only
-after production passes. A failed check keeps the release pending, saves the
-failed check in `releases\pending\state.json`, and leaves the last good release
-unchanged.
+`--resume` downloads the live mirror files and compares the live `release.json`
+version, file sizes and SHA-256 with the build. On `raw.githubusercontent.com`,
+the page is also compared byte-for-byte; other mirror hosts check page release
+markers. When the mirror passes, it prints the Freebuff Sites deploy request
+for preview and exits with code 2. A script cannot call Freebuff Sites; in a
+Freebuff chat, the agent runs the two deploys. After the preview deploy,
+`--resume` again checks the live
+preview files and the page markers; on success it prints the production deploy
+request. After the production deploy, `--resume` verifies the mirror first,
+then production, and records the release as the last good release. The last
+good release changes only after production passes. A failed check keeps the
+release pending, saves the failed check in `releases\pending\state.json`, and
+leaves the last good release unchanged.
 
-`node release.mjs --status` shows the pending release, stage, request IDs, the
-last live check and the next step (`--status --json` prints the same data as
-JSON). After a failed preview, fix the cause, retry the deploy with the same
-`requestId` (Sites allows retries with the same ID), then run `--resume` again.
-If Sites answers HTTP 429 (request allowance exhausted), do not deploy again:
-wait for the reset date shown in Sites, then run `--resume`.
+`node release.mjs --status` shows the pending release, stage, mirror URL,
+commit and last mirror check, request IDs, the last live check and the next step
+(`--status --json` prints the same data as JSON). After a failed mirror check,
+fix the mirror and run `--resume` again. A missing, stale or HTTP 429 mirror
+stops the mirror stage before preview, and stops production verification if it
+fails there. After a failed preview, fix the cause, retry the deploy with the
+same `requestId` (Sites allows retries with the same ID), then run `--resume`
+again. If Sites answers HTTP 429 (request allowance exhausted), do not deploy
+again: wait for the reset date shown in Sites, then run `--resume`.
 
 `node release.mjs --verify-live [--environment preview|production]` runs the
-post-deploy version and file hash check against `site\public` without changing
-release state. `site\site.json` names the independent mirror
-(`production.mirrorUrl`, `https://raw.githubusercontent.com/daniel-dev-lab/TokenQuota-mirror/main`) and the
-Freebuff fallback (`production.fallbackUrl`, `https://tokenquota.freebuff.site`).
-Production checks verify the mirror first, then the primary Freebuff host; if
-Freebuff returns HTTP 429 (allowance block) or is unavailable, the verified
-mirror still lets the release pass. The generated `release.json` and
-`setup.ps1` use the mirror first and the fallback host for automatic download
-fallback. Publish `site/public` to the public `TokenQuota-mirror` repository
-byte-exact (disable Git line-ending conversion, for example with
-`core.autocrlf=false` and `* -text` in `.gitattributes`) before users download
-from it. GitHub's `raw.githubusercontent.com` branch URLs can serve a cached
-copy for up to five minutes after a push; wait for that cache to refresh before
-live verification, or pass a larger `--wait` value.
+post-deploy version and file hash check against the built `site\public`, or the
+pending release state when a release is pending, without changing release
+state. Production checks verify the independent mirror
+(`production.mirrorUrl` in `site\site.json`) first, then the primary Freebuff
+host. If Freebuff returns HTTP 429 (allowance block) or is unavailable, the
+verified mirror still lets production pass; a missing, stale or HTTP 429 mirror
+always fails. Preview checks verify only the preview URL. The generated
+`release.json` and `setup.ps1` use the mirror first and the fallback host
+(`production.fallbackUrl`) for automatic download fallback. GitHub's
+`raw.githubusercontent.com` branch URLs can serve a cached copy for up to five
+minutes after a push; wait for that cache to refresh before live verification,
+or pass a larger `--wait` value.
 
 Options: `--bump patch|minor|major` (default `patch`), `--version X.Y.Z`,
 `--keep-version`, `--cancel`, `--base-url URL`, and `--wait SECONDS` (live check
-retry time, default 60, with `--resume` or `--verify-live`).
+retry time, default 60, with `--resume` or `--verify-live`). `--cancel` does not
+roll back a mirror publish; if the mirror already serves the new version,
+restore the last good files there.
 
 Rollback notes are in `releases\release-history.json`. `releases\last-good` holds
 the last good release and `releases\previous` the one before it; each bundle has
 `freebuff-site.json`, the Worker and `public\`. While a release is pending or
 failed, deploy `releases/last-good/freebuff-site.json` to preview and production
 to return to the last good release. After a completed release, deploy
-`releases/previous/freebuff-site.json` to roll back one release.
+`releases/previous/freebuff-site.json` to roll back one release. These bundles
+cover the Freebuff Sites hosts only; restore the mirror branch separately if the
+mirror already serves the failed or canceled version.
 
 ## Uninstall
 
